@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UIT Prayagraj - Indoor Campus Map & AI Guide</title>
+<script type="text/javascript"
+        src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js">
+</script>
+<script type="text/javascript">
+   (function(){
+      emailjs.init({
+        publicKey: "mUGPFPg6TheLibyZW",
+      });
+   })();
+</script>
   <style>
 /* Floating '?' Help Button above UIT Campus Live */
 #help-btn {
@@ -3256,10 +3266,11 @@ function openSettingsModal() {
 
         document.getElementById("reg-step-1").style.display = "none";
         document.getElementById("reg-step-2").style.display = "block";
-        document.getElementById("otp-sent-info").textContent = `We sent a 6-digit OTP to ${email}. Enter it below within 5 minutes:`;
-      } catch (err) {
-        showAuthError("Failed to send OTP email. Check your EmailJS keys and internet connection.");
-      } finally {
+        document.getElementById("otp-sent-info").textContent = "We sent a 6-digit OTP to " + email + ". Enter it within 5 minutes:";
+} catch (err) {
+  console.error("EmailJS Error:", err);
+  showAuthError("Failed to send OTP email. Check your EmailJS keys and internet connection.");
+} finally {
         btn.disabled = false;
         btn.textContent = "📩 Send 6-Digit OTP to Gmail";
       }
