@@ -1,0 +1,4760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UIT Prayagraj - Indoor Campus Map & AI Guide</title>
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function(){
+      if (typeof emailjs !== "undefined") {
+        emailjs.init({ publicKey: "mUGPFPg6TheLibyZW" });
+      }
+    })();
+  </script>
+
+  <!-- Firebase Compat SDKs (Required for Live Cloud Sync across all devices) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0f172a; }
+
+    /* =========================================================
+       TOP BAR, SKYLINE & DAY/NIGHT ENGINE
+       ========================================================= */
+    .top-bar {
+      position: relative;
+      z-index: 1000;
+      width: 100%;
+      max-width: 100vw;
+      min-height: 54px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #0c1e3e 0%, #163263 100%);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #334155;
+      color: #fff;
+      overflow: visible;
+      transition: background 2s ease;
+    }
+
+    body.dark-map-mode .top-bar {
+      background: linear-gradient(180deg, #040814 0%, #0b132b 100%);
+    }
+
+    .top-bar > *:not(#hero-skyline-layer) {
+      position: relative;
+      z-index: 5;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      color: #38bdf8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quick-search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 420px;
+      margin: 0 8px;
+      min-width: 160px;
+    }
+
+    .quick-search {
+      width: 100%;
+      padding: 8px 34px 8px 14px;
+      border-radius: 20px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .quick-search:focus { border-color: #38bdf8; }
+
+    body.dark-map-mode .quick-search,
+    body.dark-map-mode input[type="text"] {
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    #search-clear-btn {
+      display: none;
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 6;
+    }
+    #search-clear-btn:hover { background: rgba(239, 68, 68, 0.75); }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      display: none;
+      z-index: 1200;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      transform-origin: top center;
+      animation: dropdownOpen05 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .dropdown-header {
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .search-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #334155;
+      color: #f8fafc;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .search-item:hover { background: #0284c7; }
+    .search-cat { font-size: 11px; color: #94a3b8; text-align: right; }
+    .search-item:hover .search-cat { color: #e0f2fe; }
+
+    /* Top-Right Controls */
+    .user-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .role-badge {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .role-badge:hover { border-color: #38bdf8; }
+    .role-badge.owner { border-color: #facc15; color: #fef08a; }
+    .role-badge.admin { border-color: #38bdf8; color: #bae6fd; }
+
+    .manage-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .manage-btn:hover { background: #0369a1; }
+
+    /* =========================================================
+       CAMPUS TICKER & CHIP SLIDER BAR
+       ========================================================= */
+    .campus-ticker-bar {
+      position: relative;
+      width: 100%;
+      height: 26px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.94));
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      z-index: 955;
+      pointer-events: none;
+    }
+
+    .campus-ticker-track {
+      display: inline-block;
+      white-space: nowrap;
+      color: #38bdf8;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding-left: 100%;
+      animation: tickerScroll 22s linear infinite;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    #chip-slider-wrapper {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      position: relative;
+      width: 100%;
+      max-width: 100vw;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 10px;
+      gap: 8px;
+      z-index: 950;
+    }
+
+    .chip-nav-arrow {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chip-nav-arrow:hover { background: #2563eb; color: #ffffff; }
+
+    .chip-bar {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 8px;
+      padding: 2px 4px 4px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: #38bdf8 #1e293b;
+    }
+    .chip-bar::-webkit-scrollbar { height: 5px; }
+    .chip-bar::-webkit-scrollbar-track { background: #1e293b; border-radius: 10px; }
+    .chip-bar::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 10px; cursor: grab; }
+    .chip-bar > * { flex-shrink: 0; }
+
+    .cat-chip {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 18px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cat-chip:hover { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
+
+    .ux-action-pill {
+      background: rgba(37, 99, 235, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .ux-action-pill:hover { background: #2563eb; color: #ffffff; }
+    .ux-reset-pill {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    .ux-reset-pill:hover { background: #dc2626; color: #ffffff; }
+
+    /* =========================================================
+       MAP IFRAME & OVERLAY BANNERS
+       ========================================================= */
+    #map-frame {
+      position: fixed;
+      top: 124px;
+      left: 0;
+      width: 100%;
+      height: calc(100vh - 124px);
+      border: none;
+      z-index: 1;
+    }
+
+    iframe[src*="mappedin"] {
+      transition: filter 2.5s ease 0.5s;
+    }
+    body.dark-map-mode iframe[src*="mappedin"] {
+      filter: invert(91%) hue-rotate(180deg) brightness(92%) contrast(92%);
+    }
+
+    #nav-banner {
+      position: fixed;
+      top: 135px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0284c7;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 24px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 945;
+      display: none;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      align-items: center;
+      gap: 10px;
+      max-width: 92vw;
+    }
+    #nav-banner button {
+      background: rgba(0, 0, 0, 0.25);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       SKYLINE SCENE, CELESTIALS, HEROES & SHADOW CURTAIN
+       ========================================================= */
+    #hero-skyline-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #skyline-stars-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 75%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 2s ease;
+    }
+    body.dark-map-mode #skyline-stars-layer { opacity: 1; }
+
+    .sky-star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #bae6fd, 0 0 10px #ffffff;
+      animation: randomStarGlow var(--twinkle-dur, 3s) ease-in-out infinite var(--twinkle-delay, 0s);
+    }
+    @keyframes randomStarGlow {
+      0%, 100% { opacity: 0.15; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    #skyline-lightning-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 42% 35%, rgba(255, 255, 255, 0.95), rgba(125, 211, 252, 0.55) 45%, rgba(14, 165, 233, 0.15) 80%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #skyline-lightning-flash.strike {
+      animation: lightningBoltFlash 1s ease-out forwards;
+    }
+    @keyframes lightningBoltFlash {
+      0% { opacity: 0; }
+      8% { opacity: 0.95; }
+      16% { opacity: 0.15; }
+      26% { opacity: 1; }
+      55% { opacity: 0.4; }
+      100% { opacity: 0; }
+    }
+
+    #skyline-rain-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    #celestial-toggle-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      z-index: 10;
+      padding: 0;
+      margin-right: 4px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .sky-sun {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 70%, #d97706);
+      box-shadow: 0 0 14px #fbbf24, 0 0 28px rgba(245, 158, 11, 0.75);
+      transition: transform 2s cubic-bezier(0.4, 0, 0.2, 1), opacity 2s ease;
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    body.dark-map-mode .sky-sun {
+      transform: translateY(65px) scale(0.6);
+      opacity: 0;
+    }
+
+    .sky-moon {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f8fafc;
+      box-shadow: 0 0 12px rgba(248, 250, 252, 0.8);
+      transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1), opacity 2s ease;
+      transform: translateY(-65px) scale(0.7);
+      opacity: 0;
+      overflow: hidden;
+    }
+    body.dark-map-mode .sky-moon {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .moon-phase-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transition: all 0.5s ease;
+    }
+
+    body.sky-raining #celestial-toggle-btn::after {
+      content: "🌧️";
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      font-size: 11px;
+      filter: drop-shadow(0 1px 2px #000);
+    }
+
+    #superman-hero {
+      position: absolute;
+      top: 10px;
+      right: 390px;
+      width: 36px;
+      height: 36px;
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.35));
+      transition: transform 2s cubic-bezier(0.32, 0, 0.67, 0), opacity 1.8s ease;
+      animation: supermanHover 2.6s ease-in-out infinite;
+    }
+    @keyframes supermanHover {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -5px; }
+    }
+    body.dark-map-mode #superman-hero {
+      transform: translateY(-120px) scale(0.65);
+      opacity: 0;
+    }
+
+    .hero-cape-flap {
+      transform-origin: top center;
+      animation: capeFlutter 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes capeFlutter {
+      0% { transform: skewX(0deg) scaleX(1); }
+      50% { transform: skewX(-7deg) scaleX(1.06); }
+      100% { transform: skewX(5deg) scaleX(0.95); }
+    }
+
+    .skyline-buildings {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 3px;
+      padding: 0 6px;
+      z-index: 2;
+    }
+
+    .sky-bldg {
+      position: relative;
+      background: #081226;
+      border-top: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 2px 2px 0 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 5px 4px 2px;
+      flex: 1;
+      max-width: 68px;
+      transition: background 1.5s ease;
+    }
+    body.dark-map-mode .sky-bldg {
+      background: #030712;
+      border-top-color: rgba(148, 163, 184, 0.18);
+    }
+
+    .bldg-win {
+      height: 5px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 1px;
+      transition: background 0.8s ease, box-shadow 0.8s ease;
+    }
+    body.dark-map-mode .bldg-win.lit {
+      background: #fde047;
+      box-shadow: 0 0 5px rgba(253, 224, 71, 0.85);
+    }
+
+    .rooftop-glowing-eyes {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 3px;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    body.dark-map-mode .rooftop-glowing-eyes.active {
+      opacity: 1;
+      animation: eyesBlink 4.5s infinite;
+    }
+    .rooftop-glowing-eyes span {
+      width: 6px;
+      height: 2px;
+      background: #ffffff;
+      clip-path: polygon(0 0, 100% 45%, 85% 100%, 10% 80%);
+      filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 7px #38bdf8);
+    }
+    .rooftop-glowing-eyes span:last-child {
+      clip-path: polygon(0 45%, 100% 0, 90% 80%, 15% 100%);
+    }
+    @keyframes eyesBlink {
+      0%, 92%, 100% { transform: translateX(-50%) scaleY(1); }
+      95% { transform: translateX(-50%) scaleY(0.1); }
+    }
+
+    #batman-perched {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52px;
+      height: 54px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+      filter: drop-shadow(0 -2px 8px rgba(224, 242, 254, 0.95)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+    }
+    #batman-perched.visible {
+      animation: batmanLightningReveal 1s ease-out forwards;
+    }
+    @keyframes batmanLightningReveal {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      75% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    #movie-shadow-curtain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+    .shadow-wave {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -120%;
+      width: 120%;
+      background: linear-gradient(90deg, transparent 0%, rgba(2, 6, 23, 0.35) 18%, rgba(2, 6, 23, 0.52) 100%);
+      transition: right 3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .shadow-wave.front-lead {
+      transition-duration: 2.6s;
+      background: linear-gradient(90deg, transparent 0%, rgba(2, 6, 23, 0.22) 25%, rgba(2, 6, 23, 0.38) 100%);
+    }
+    .shadow-wave.mid-layer { transition-duration: 3.0s; transition-delay: 0.15s; }
+    .shadow-wave.back-trail {
+      transition-duration: 3.3s;
+      transition-delay: 0.3s;
+      background: linear-gradient(90deg, transparent 0%, rgba(15, 23, 42, 0.25) 30%, rgba(2, 6, 23, 0.42) 100%);
+    }
+    body.dark-map-mode .shadow-wave { right: 0%; }
+
+    /* =========================================================
+       AMBIENT PARTICLES, FLOATING WIDGETS & ROLE BADGE
+       ========================================================= */
+    #ambient-particles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .live-campus-beacon {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .beacon-dot {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      background-color: #22c55e;
+      border-radius: 50%;
+    }
+    .beacon-dot::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      background-color: rgba(34, 197, 94, 0.6);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      animation: radarRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    @keyframes radarRing {
+      0% { width: 10px; height: 10px; opacity: 0.9; }
+      100% { width: 28px; height: 28px; opacity: 0; }
+    }
+
+    #help-btn {
+      position: fixed;
+      bottom: 58px;
+      left: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      font-size: 19px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      z-index: 940;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    #help-btn:hover { background: #1d4ed8; transform: scale(1.08); }
+
+    #share-room-pill {
+      display: none;
+      position: fixed;
+      bottom: 60px;
+      left: 66px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      z-index: 900;
+      max-width: calc(100vw - 230px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #share-room-pill:hover { background: #0284c7; color: #ffffff; }
+
+    #bio-toast {
+      position: fixed;
+      bottom: 108px;
+      left: 16px;
+      width: 330px;
+      max-width: calc(100vw - 32px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 12px 15px;
+      color: #f8fafc;
+      z-index: 942;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+    }
+    #bio-toast-close {
+      float: right;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    /* Role Intro Badge */
+    #role-intro-badge {
+      position: fixed;
+      z-index: 940;
+      display: none;
+      flex-direction: column;
+      align-items: flex-start;
+      width: fit-content;
+      max-width: max-content;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+      border-radius: 16px;
+      padding: 14px 20px;
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+      transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #role-intro-badge.pop-center {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #role-intro-badge.dock-left {
+      top: 230px;
+      left: 16px;
+      transform: translate(0, 0) scale(0.66);
+      transform-origin: top left;
+      opacity: 0.95;
+      pointer-events: auto;
+    }
+    .badge-role-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #b45309;
+    }
+    .badge-first-name, .badge-last-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: -0.02em;
+    }
+    .badge-greeting {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #000000;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      padding-top: 6px;
+      width: 100%;
+    }
+
+    /* =========================================================
+       AI CHATBOT
+       ========================================================= */
+    #ai-toggle-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 1002;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      padding: 11px 18px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #ai-toggle-btn:hover { transform: translateY(-2px); }
+
+    .ai-living-orb {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #38bdf8, #3b82f6);
+      box-shadow: 0 0 8px #38bdf8, 0 0 16px #3b82f6;
+      animation: orbPulse 2.2s ease-in-out infinite;
+      vertical-align: middle;
+    }
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(0.9); box-shadow: 0 0 6px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.6); }
+      50% { transform: scale(1.22); box-shadow: 0 0 12px #7dd3fc, 0 0 24px rgba(56, 189, 248, 0.95); }
+    }
+
+    #ai-chat-box {
+      position: fixed;
+      bottom: 72px;
+      right: 16px;
+      width: 355px;
+      max-width: calc(100vw - 32px);
+      height: 450px;
+      max-height: calc(100dvh - 140px);
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      display: none;
+      flex-direction: column;
+      z-index: 1003;
+      overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+      transform-origin: bottom right;
+      animation: smoothOpen05 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .chat-header {
+      background: #0f172a;
+      padding: 12px 16px;
+      color: #fff;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+    .chat-close { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
+    .chat-messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      max-width: 88%;
+      animation: smoothOpen05 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .msg-ai { background: #334155; color: #f8fafc; align-self: flex-start; }
+    .msg-user { background: #0284c7; color: #fff; align-self: flex-end; }
+    .map-jump-btn {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .suggestion-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pill-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill-btn:hover { background: #0284c7; color: #fff; }
+
+    .chat-input-row {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      gap: 6px;
+    }
+    #ai-mic-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #ai-mic-btn.listening {
+      background: #ef4444;
+      border-color: #fca5a5;
+      color: #fff;
+      animation: pulseMic 1.2s infinite;
+    }
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .chat-input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px;
+      border-radius: 20px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .chat-input-row button#ai-send-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chat-input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .faculty-card {
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .faculty-card-title { font-weight: 700; color: #38bdf8; font-size: 13.5px; }
+    .faculty-card-role { color: #cbd5e1; font-weight: 600; margin-bottom: 4px; }
+    .faculty-card-bio { color: #e2e8f0; }
+
+    /* =========================================================
+       MODALS, FORMS & LISTS
+       ========================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 20px;
+      color: #f8fafc;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+      animation: smoothOpen05 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+   #settings-btn, #user-badge-btn, #manage-campus-btn { z-index: 1150; }
+#settings-modal, #auth-modal, #manage-modal { z-index: 2000; }
+
+    #auth-modal .modal-card {
+      max-width: 400px;
+      background: linear-gradient(155deg, rgba(15, 35, 75, 0.97), rgba(10, 22, 48, 0.99));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { font-size: 16px; color: #38bdf8; }
+    .modal-close { background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; }
+
+    .tab-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 1.2;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn:hover { border-color: #38bdf8; color: #fff; }
+    .tab-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: #0369a1; }
+
+    .danger-btn {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .small-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      margin-right: 3px;
+      white-space: nowrap;
+    }
+    .small-btn:hover { border-color: #38bdf8; }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 12.5px;
+    }
+
+    .auth-error { color: #f87171; font-size: 12px; margin-bottom: 8px; display: none; }
+
+    /* Owner Role Switcher & Nickname */
+    .owner-power-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .power-section-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #38bdf8;
+    }
+    .role-switch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .role-pill-btn {
+      padding: 8px 6px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .role-pill-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; }
+    .role-pill-btn.active-role {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.45);
+    }
+    .nickname-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .nickname-field {
+      flex: 1 1 0%;
+      min-width: 0;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .nickname-save-btn {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #10b981;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .inline-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .inline-action-row input {
+      flex: 1 1 160px;
+      min-width: 0;
+    }
+
+    /* =========================================================
+       3D NAIL & DEVELOPER CREDITS
+       ========================================================= */
+    .nail-anchor {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      margin-right: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .nail-cracks {
+      position: absolute;
+      inset: -12px;
+      width: 58px;
+      height: 58px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .nail-head-3d {
+      position: relative;
+      z-index: 2;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #f1f5f9 0%, #94a3b8 38%, #475569 75%, #1e293b 100%);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.8), inset 0 -3px 4px rgba(0,0,0,0.75), 0 4px 7px rgba(0,0,0,0.65), 0 0 0 1.5px #0f172a;
+    }
+    .nail-head-3d::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 5px;
+      width: 11px;
+      height: 2px;
+      background: rgba(15, 23, 42, 0.35);
+      transform: rotate(-28deg);
+      border-radius: 2px;
+    }
+    @keyframes nailShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-3px, 1px) rotate(-14deg); }
+      40% { transform: translate(3px, -1px) rotate(12deg); }
+      60% { transform: translate(-2px, 1px) rotate(-8deg); }
+      80% { transform: translate(2px, 0) rotate(6deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+    .nail-shaking { animation: nailShake 0.28s ease-in-out; }
+    @keyframes nailFallOut {
+      0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+      25% { transform: translate(12px, -18px) rotate(45deg); opacity: 1; }
+      100% { transform: translate(45px, 260px) rotate(260deg); opacity: 0; }
+    }
+    .nail-fallen { animation: nailFallOut 0.85s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards; pointer-events: none; }
+
+    .dev-item { margin-bottom: 8px; border-radius: 8px; }
+    .dev-name-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 14.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .dev-name-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .dev-desc-box {
+      display: none;
+      padding: 10px 12px;
+      margin-top: 4px;
+      background: rgba(10, 20, 42, 0.65);
+      border-left: 3px solid #38bdf8;
+      border-radius: 0 8px 8px 0;
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .dev-desc-box.open { display: block; }
+    .dev-edit-area {
+      width: 100%;
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #38bdf8;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      resize: vertical;
+    }
+    .dev-save-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .dev-save-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       ROOM BADGES & FLOOR PILLS
+       ========================================================= */
+    .room-badge-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      padding-left: 8px;
+      flex-shrink: 0;
+    }
+    .room-cat-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      font-size: 12px;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .floor-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .floor-ground { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .floor-first { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .floor-second { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .floor-third { background: rgba(192, 132, 252, 0.2); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.45); }
+
+    /* =========================================================
+       3D TRAFFIC LIGHT MAINTENANCE MODE
+       ========================================================= */
+    #maintenance-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(6, 12, 26, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #fff;
+    }
+    #maintenance-overlay.active { display: flex; }
+
+    #settings-btn, #user-badge-btn, #manage-campus-btn, #settings-modal, #auth-modal, #manage-modal {
+      z-index: 1150;
+    }
+
+    .traffic-light-3d {
+      width: 88px;
+      padding: 14px 12px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #27272a, #09090b);
+      border: 3px solid #3f3f46;
+      box-shadow: inset 0 3px 6px rgba(255,255,255,0.15), inset 0 -6px 12px rgba(0,0,0,0.9), 0 18px 38px rgba(0,0,0,0.8), 6px 0 0 #18181b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+    .traffic-light-3d::after {
+      content: "";
+      width: 22px;
+      height: 36px;
+      background: linear-gradient(90deg, #18181b, #3f3f46, #09090b);
+      position: absolute;
+      bottom: -36px;
+      border-radius: 0 0 6px 6px;
+    }
+    .tl-bulb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #1c1917;
+      box-shadow: inset 0 6px 10px rgba(0,0,0,0.9), 0 -3px 0 2px #09090b;
+      transition: all 0.35s ease;
+      position: relative;
+    }
+    .tl-bulb::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 11px;
+      width: 16px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.22);
+      transform: rotate(-25deg);
+    }
+    .tl-bulb.red.lit { background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444 45%, #991b1b 100%); box-shadow: 0 0 28px #ef4444, 0 0 55px rgba(239,68,68,0.65), inset 0 2px 6px #fff; }
+    .tl-bulb.yellow.lit { background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 45%, #854d0e 100%); box-shadow: 0 0 28px #eab308, 0 0 55px rgba(234,179,8,0.65), inset 0 2px 6px #fff; }
+    .tl-bulb.green.lit { background: radial-gradient(circle at 35% 35%, #86efac, #22c55e 45%, #166534 100%); box-shadow: 0 0 28px #22c55e, 0 0 55px rgba(34,197,94,0.65), inset 0 2px 6px #fff; }
+
+    .maint-reason-text { margin-top: 48px; font-size: 22px; font-weight: 800; color: #f8fafc; max-width: 480px; }
+    .maint-substatus { margin-top: 8px; font-size: 15px; font-weight: 700; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,0.1); }
+
+    #dev-mini-maintenance {
+      display: none;
+      position: fixed;
+      top: 335px;
+      left: 16px;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      max-width: 245px;
+    }
+    #dev-mini-maintenance.active { display: flex; }
+
+    .mini-tl-3d {
+      width: 26px;
+      padding: 5px 4px;
+      border-radius: 10px;
+      background: #09090b;
+      border: 1.5px solid #52525b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .mini-bulb { width: 14px; height: 14px; border-radius: 50%; background: #27272a; }
+    .mini-bulb.red.lit { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    .mini-bulb.yellow.lit { background: #eab308; box-shadow: 0 0 10px #eab308; }
+    .mini-bulb.green.lit { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+
+    #maint-manager-panel {
+      display: none;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      color: #fff;
+    }
+    .tl-control-buttons { display: flex; gap: 8px; margin-top: 10px; }
+    .tl-ctrl-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .tl-ctrl-btn.red-btn { background: #dc2626; }
+    .tl-ctrl-btn.yellow-btn { background: #d97706; }
+    .tl-ctrl-btn.green-btn { background: #16a34a; }
+
+    /* =========================================================
+       WELCOME & 4-STEP TUTORIAL OVERLAY
+       ========================================================= */
+    #welcome-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .welcome-card {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 24px 28px;
+      border-radius: 14px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .welcome-card h3 { margin: 0 0 10px; font-size: 20px; color: #38bdf8; }
+    .welcome-card p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+    .modal-actions { display: flex; gap: 12px; justify-content: center; }
+    .btn-primary, .btn-secondary {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-secondary { background: #334155; color: #e2e8f0; }
+
+    #tutorial-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 9999;
+    }
+    #tutorial-pointer {
+      position: fixed;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 300px;
+      max-width: 90vw;
+      z-index: 10001;
+    }
+    #tutorial-pointer.point-down { flex-direction: column-reverse; }
+    .transparent-hand {
+      font-size: 44px;
+      line-height: 1;
+      opacity: 0.85;
+      filter: drop-shadow(0 4px 10px rgba(56, 189, 248, 0.9));
+      animation: tapBounce 1.2s infinite ease-in-out;
+      user-select: none;
+    }
+    @keyframes tapBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .tutorial-box {
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid #38bdf8;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+      margin-top: 6px;
+      text-align: left;
+      width: 100%;
+    }
+    #tutorial-pointer.point-down .tutorial-box { margin-top: 0; margin-bottom: 8px; }
+    .tutorial-step-count {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #38bdf8;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .tutorial-text { font-size: 14px; line-height: 1.5; margin: 0 0 14px; color: #e2e8f0; }
+    .tutorial-controls { display: flex; justify-content: space-between; align-items: center; }
+
+    /* =========================================================
+       SMOOTH ANIMATIONS
+       ========================================================= */
+    @keyframes smoothOpen05 {
+      0% { opacity: 0; transform: translateY(14px) scale(0.94); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes dropdownOpen05 {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================
+       LAPTOP & TABLET ADJUSTMENTS (<= 1024px)
+       ========================================================= */
+    @media (max-width: 1024px) {
+      #superman-hero { right: 280px; }
+    }
+
+    /* =========================================================
+       MOBILE PHONE OPTIMIZATION (<= 680px)
+       ========================================================= */
+    @media (max-width: 680px) {
+      .top-bar {
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        gap: 6px 4px;
+        min-height: auto;
+      }
+      .brand {
+        font-size: 11.5px;
+        margin-right: auto;
+      }
+      .user-controls {
+        gap: 4px;
+        margin-left: auto;
+      }
+      .role-badge, .manage-btn {
+        font-size: 10px;
+        padding: 4px 7px;
+      }
+      #user-badge-btn {
+        max-width: 108px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #celestial-toggle-btn {
+        width: 28px;
+        height: 28px;
+        margin-right: 2px;
+      }
+      .sky-sun { width: 24px; height: 24px; }
+      .sky-moon { width: 22px; height: 22px; }
+
+      .quick-search-wrap {
+        order: 3;
+        flex: 1 1 100%;
+        max-width: 100%;
+        margin: 0;
+      }
+      .quick-search {
+        padding: 6px 32px 6px 12px;
+        font-size: 13px;
+      }
+
+       #superman-hero {
+        right: auto;
+        top: 5px;
+        width: 26px;
+        height: 26px;
+      }
+      .sky-bldg:nth-child(even) { display: none; }
+
+      .campus-ticker-bar { height: 22px; }
+      .campus-ticker-track { font-size: 11px; animation-duration: 18s; }
+
+      .live-campus-beacon {
+        bottom: 12px;
+        left: 10px;
+        font-size: 11px;
+        padding: 5px 10px;
+      }
+      #help-btn {
+        bottom: 48px;
+        left: 10px;
+        width: 36px;
+        height: 36px;
+        font-size: 17px;
+      }
+      #share-room-pill {
+        bottom: 50px;
+        left: 54px;
+        font-size: 11.5px;
+        padding: 6px 10px;
+        max-width: calc(100vw - 210px);
+      }
+      #bio-toast {
+        bottom: 96px;
+        left: 10px;
+        width: calc(100vw - 20px);
+      }
+
+      #ai-toggle-btn {
+        bottom: 12px;
+        right: 10px;
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+      #ai-chat-box {
+        bottom: 64px;
+        right: 10px;
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - 180px);
+      }
+
+      #role-intro-badge { padding: 12px 16px; max-width: 85vw; }
+      #role-intro-badge.dock-left {
+        top: 250px;
+        left: 10px;
+        transform: translate(0, 0) scale(0.56);
+      }
+      #dev-mini-maintenance {
+        top: 340px;
+        left: 10px;
+      }
+      #auth-modal.modal-overlay {
+        padding: 10px;
+      }
+      #auth-modal .modal-card {
+        padding: 16px 14px;
+        max-height: 92dvh;
+      }
+      #profile-wrap {
+        padding: 12px !important;
+        box-sizing: border-box;
+      }
+      .nickname-field {
+        font-size: 16px;
+      }
+      .role-switch-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #auth-modal.modal-overlay { padding: 10px; }
+   #auth-modal .modal-card { padding: 16px 14px; max-height: 92dvh; }
+   #profile-wrap { padding: 12px !important; box-sizing: border-box; }
+   .nickname-field { font-size: 16px; }
+   .role-switch-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Full-Screen 3D Traffic Light Maintenance Screen -->
+<div id="maintenance-overlay">
+  <div class="traffic-light-3d">
+    <div id="main-tl-red" class="tl-bulb red"></div>
+    <div id="main-tl-yellow" class="tl-bulb yellow"></div>
+    <div id="main-tl-green" class="tl-bulb green"></div>
+  </div>
+  <div id="maint-display-reason" class="maint-reason-text">App is in maintenance</div>
+  <div id="maint-display-status" class="maint-substatus">It will take time.</div>
+</div>
+
+<!-- Small Docked 3D Traffic Light Below Owner/Dev Card -->
+<div id="dev-mini-maintenance">
+  <div class="mini-tl-3d">
+    <div id="mini-tl-red" class="mini-bulb red"></div>
+    <div id="mini-tl-yellow" class="mini-bulb yellow"></div>
+    <div id="mini-tl-green" class="mini-bulb green"></div>
+  </div>
+  <div style="text-align:left; font-size:12px; line-height:1.35;">
+    <div style="font-weight:800; color:#fbbf24;">🛠️ Maintenance Active</div>
+    <div id="mini-maint-reason" style="color:#e2e8f0;">App is in maintenance</div>
+    <div id="mini-maint-status" style="color:#94a3b8; font-weight:600;">It will take time.</div>
+  </div>
+</div>
+
+<!-- 3-Layer Staggered Movie Shadow Sweep -->
+<div id="movie-shadow-curtain">
+  <div class="shadow-wave front-lead"></div>
+  <div class="shadow-wave mid-layer"></div>
+  <div class="shadow-wave back-trail"></div>
+</div>
+
+<!-- Ambient Floating Particles Layer -->
+<canvas id="ambient-particles-canvas"></canvas>
+
+<!-- Top Header Bar -->
+<div class="top-bar">
+  <div class="brand">UIT Prayagraj Map</div>
+  <div class="quick-search-wrap">
+    <input type="text" id="top-search" class="quick-search" placeholder="Search cabin, subject, room, lab..." autocomplete="off" />
+    <button id="search-clear-btn" type="button" title="Clear search" onclick="resetCampusMap()">×</button>
+    <div id="search-dropdown" class="search-dropdown"></div>
+  </div>
+  <div class="user-controls">
+    <button id="celestial-toggle-btn" onclick="handleCelestialClick()" title="Toggle Day / Night & Rain">
+      <div class="sky-sun"></div>
+      <div class="sky-moon" id="sky-moon">
+        <div class="moon-phase-shadow" id="moon-phase-shadow"></div>
+      </div>
+    </button>
+    <button id="manage-campus-btn" class="manage-btn" onclick="openManageModal()">🛠️ Manage</button>
+    <button id="settings-btn" class="role-badge" onclick="openSettingsModal()" title="Settings & Credits">⚙️ Settings</button>
+    <button id="user-badge-btn" class="role-badge" onclick="openAuthModal()">👤 Guest • Sign In</button>
+  </div>
+</div>
+
+<!-- Continuous Campus News Ticker (Sits cleanly below Top Header) -->
+<div class="campus-ticker-bar">
+  <div class="campus-ticker-track">
+    📍 UIT Prayagraj Live Indoor Navigation • Search classrooms, faculty cabins, labs &amp; departments instantly • Tap "Ask Campus AI" for guided directions •
+  </div>
+</div>
+
+<!-- Category & Quick Action Chip Slider -->
+<div id="chip-slider-wrapper">
+  <button type="button" class="chip-nav-arrow" onclick="slideChipBar(-220)" title="Scroll Left">‹</button>
+  <div class="chip-bar">
+    <button class="cat-chip" onclick="filterByCategory('Faculty')">👨‍🏫 Faculty Cabins</button>
+    <button class="cat-chip" onclick="filterByCategory('Lab')">🧪 Labs & Workshop</button>
+    <button class="cat-chip" onclick="filterByCategory('Admin')">🏛️ Offices & HOD</button>
+    <button class="cat-chip" onclick="filterByCategory('Hall')">🎤 Halls & Library</button>
+    <button class="cat-chip" onclick="filterByCategory('Washroom')">🚻 Washrooms</button>
+    <button class="cat-chip" onclick="filterByCategory('Medical')">🏥 Medical & Help</button>
+    <button class="cat-chip" onclick="filterByCategory('Entrance')">🚪 Gates, Cafe & Parking</button>
+    <button class="ux-action-pill" onclick="startFromMainGate()" title="Start navigation from Main Gate">🚪 Start from Main Gate</button>
+    <button class="ux-action-pill ux-reset-pill" onclick="resetCampusMap()" title="Clear filters & reset view">🔄 Reset View</button>
+  </div>
+  <button type="button" class="chip-nav-arrow" onclick="slideChipBar(220)" title="Scroll Right">›</button>
+</div>
+
+<!-- Live Campus Radar Beacon -->
+<div class="live-campus-beacon">
+  <span class="beacon-dot"></span>
+  <span>UIT Campus Live</span>
+</div>
+
+<!-- Role Welcome Badge -->
+<div id="role-intro-badge">
+  <div style="display: flex; flex-direction: row; align-items: center; gap: 12px;">
+    <div id="badge-emoji" style="font-size: 3rem; line-height: 1; flex-shrink: 0; display: flex; align-items: center;"></div>
+    <div style="display: flex; flex-direction: column; justify-content: center; align-items: flex-start; line-height: 1.15;">
+      <span class="badge-role-label" id="badge-role-label" style="margin-bottom: 2px;"></span>
+      <span class="badge-first-name" id="badge-first-name"></span>
+      <span class="badge-last-name" id="badge-last-name"></span>
+    </div>
+  </div>
+  <div class="badge-greeting" id="badge-greeting"></div>
+</div>
+
+<div id="nav-banner">
+  <span id="nav-text">Showing: Conference Hall</span>
+  <button onclick="document.getElementById('nav-banner').style.display='none'">✕</button>
+</div>
+
+<!-- Faculty Introduction Toast -->
+<div id="bio-toast">
+  <button id="bio-toast-close" onclick="document.getElementById('bio-toast').style.display='none'">✕</button>
+  <div id="bio-toast-content"></div>
+</div>
+
+<!-- Mappedin Indoor Map Frame -->
+<iframe id="map-frame" src="https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985" allow="geolocation"></iframe>
+
+<!-- Floating AI Toggle & Chat Box -->
+<button id="ai-toggle-btn" onclick="toggleAI()"><span class="ai-living-orb"></span> ✨ Ask Campus AI</button>
+
+<div id="ai-chat-box">
+  <div class="chat-header">
+    <span>🎓 UIT Campus Guide (English / Hinglish)</span>
+    <button class="chat-close" onclick="toggleAI()">✕</button>
+  </div>
+  <div id="chat-messages" class="chat-messages">
+    <div class="msg msg-ai">
+      Namaste! 🙏 Ask me for any cabin, room, lab, or subject teacher in English, Hindi, or Hinglish—or tap a quick option below:
+      <div class="suggestion-pills">
+        <button class="pill-btn" onclick="quickAsk('Chemistry wali mam')">Chemistry wali mam</button>
+        <button class="pill-btn" onclick="quickAsk('Math wale sir')">Math wale sir</button>
+        <button class="pill-btn" onclick="quickAsk('Electronics lab')">Electronics lab</button>
+        <button class="pill-btn" onclick="quickAsk('Boys Washroom')">Boys Washroom</button>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <button id="ai-mic-btn" type="button" onclick="startVoiceSearch()" title="Speak in English, Hindi, or Hinglish">🎤</button>
+    <input type="text" id="ai-input" placeholder="Ask or tap mic..." onkeydown="if(event.key==='Enter') askCampusAI()" />
+    <button id="ai-send-btn" onclick="askCampusAI()">Send</button>
+  </div>
+</div>
+
+<!-- Sign In / Register / Profile Modal -->
+<div id="auth-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="auth-modal-title">Account & Role</h3>
+      <button class="modal-close" onclick="closeModal('auth-modal')">✕</button>
+    </div>
+
+    <!-- Logged-out View -->
+    <div id="auth-forms-wrap">
+      <div class="tab-row">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+      </div>
+      <div id="auth-msg" class="auth-error"></div>
+
+      <div id="login-form">
+        <div class="form-group">
+          <label>Gmail Address</label>
+          <input type="email" id="login-email" placeholder="example@gmail.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="Enter password" />
+        </div>
+        <button class="primary-btn" onclick="handleLogin()">Sign In</button>
+      </div>
+
+      <div id="register-form" style="display:none;">
+        <div id="reg-step-1">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="reg-name" placeholder="Your name" />
+          </div>
+          <div class="form-group">
+            <label>Gmail Address</label>
+            <input type="email" id="reg-email" placeholder="yourname@gmail.com" />
+          </div>
+          <div class="form-group">
+            <label>Set Password</label>
+            <input type="password" id="reg-pass" placeholder="Create password" />
+          </div>
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input type="password" id="reg-confirm" placeholder="Confirm password" />
+          </div>
+          <button id="send-otp-btn" class="primary-btn" onclick="sendRegistrationOTP()">📩 Send 6-Digit OTP to Gmail</button>
+        </div>
+
+        <div id="reg-step-2" style="display:none;">
+          <p id="otp-sent-info" style="font-size:12.5px; color:#38bdf8; margin-bottom:10px;"></p>
+          <div class="form-group">
+            <label>Enter 6-Digit OTP from Gmail</label>
+            <input type="text" id="reg-otp-input" maxlength="6" placeholder="123456" style="letter-spacing:4px; font-size:16px; text-align:center;" />
+          </div>
+          <button class="primary-btn" onclick="verifyAndCreateAccount()">✅ Verify OTP & Create Account</button>
+          <button class="small-btn" style="width:100%; margin-top:8px; padding:7px;" onclick="resetRegisterSteps()">← Change Email / Resend</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logged-in Profile View -->
+    <div id="profile-wrap" style="display:none; width:100%; background:rgba(255,255,255,0.07); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:16px; margin-top:6px;">
+      <p id="profile-summary" style="margin:0 0 10px 0; font-size:14.5px; line-height:1.75; color:#f8fafc;"></p>
+
+      <!-- Custom Nickname -->
+      <div class="owner-power-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="power-section-label">🏷️ Display Nickname</span>
+          <span id="nick-char-count" style="font-size:11px; color:#94a3b8;">0 / 100</span>
+        </div>
+        <div class="nickname-input-row">
+          <input id="custom-nickname-input" class="nickname-field" type="text" maxlength="100" placeholder="Leave blank for registered name..." />
+          <button type="button" id="save-nickname-btn" class="nickname-save-btn" onclick="saveCustomNickname()">Save</button>
+        </div>
+      </div>
+
+      <!-- Owner-Only Role Switcher -->
+      <div id="owner-role-switcher-box" class="owner-power-box" style="display:none;">
+        <span class="power-section-label">🎭 Owner Role Switcher (Live Preview)</span>
+        <div class="role-switch-grid">
+          <button type="button" class="role-pill-btn" data-role="owner" onclick="switchOwnerPreviewRole('owner')">👑 Owner</button>
+          <button type="button" class="role-pill-btn" data-role="dev" onclick="switchOwnerPreviewRole('dev')">🛠️ Dev</button>
+          <button type="button" class="role-pill-btn" data-role="admin" onclick="switchOwnerPreviewRole('admin')">🛡️ Admin</button>
+          <button type="button" class="role-pill-btn" data-role="user" onclick="switchOwnerPreviewRole('user')">🎓 User</button>
+          <button type="button" class="role-pill-btn" data-role="guest" onclick="switchOwnerPreviewRole('guest')">👤 Guest</button>
+        </div>
+      </div>
+
+      <button class="danger-btn" style="width:100%; margin-top:14px; padding:11px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;" onclick="handleLogout()">Logout (Switch to Guest)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Owner, Dev & Admin Management Modal -->
+<div id="manage-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>⚙️ Campus & Role Manager</h3>
+      <button class="modal-close" onclick="closeModal('manage-modal')">✕</button>
+    </div>
+    <div class="tab-row">
+      <button id="mtab-loc" class="tab-btn active" onclick="switchManageTab('loc')">📍 Cabins & Rooms</button>
+      <button id="mtab-users" class="tab-btn" onclick="switchManageTab('users')">👑 Admins & Users</button>
+     <button id="tab-maintenance-btn" class="tab-btn" type="button" onclick="openMaintenanceTab()" style="display:none;">🛠️ Maintenance</button>
+    </div>
+
+    <div id="maint-manager-panel">
+      <div style="font-weight:700; font-size:15px; color:#38bdf8; margin-bottom:6px;">🛠️ Server Maintenance Control</div>
+      <p style="font-size:12.5px; color:#cbd5e1; margin:0 0 10px 0;">
+        Press <b>Red</b> to start maintenance, <b>Yellow</b> when almost done, or <b>Green</b> to make the app live again.
+      </p>
+      <input id="maint-reason-input" type="text" placeholder="Enter reason (optional, defaults to 'App is in maintenance')" style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:#0f172a; color:#fff; font-size:13px;" />
+      <div class="tl-control-buttons">
+        <button type="button" class="tl-ctrl-btn red-btn" onclick="setMaintenanceLight('red')">🔴 Red (Start)</button>
+        <button type="button" class="tl-ctrl-btn yellow-btn" onclick="setMaintenanceLight('yellow')">🟡 Yellow</button>
+        <button type="button" class="tl-ctrl-btn green-btn" onclick="setMaintenanceLight('green')">🟢 Green (Live)</button>
+      </div>
+    </div>
+
+    <!-- Tab A: Add / Remove Locations -->
+    <div id="manage-loc-panel">
+      <div class="form-group">
+        <label>Name (Teacher, Cabin, Room, or Lab)</label>
+        <input type="text" id="new-loc-name" placeholder="e.g., Dr. Verma or AI Lab" />
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="new-loc-cat">
+          <option value="Faculty Cabin">Faculty Cabin</option>
+          <option value="HOD Cabin">HOD Cabin</option>
+          <option value="Block A Classroom">Block A Classroom</option>
+          <option value="Block B Classroom">Block B Classroom</option>
+          <option value="Block C Classroom">Block C Classroom</option>
+          <option value="Lab">Lab</option>
+          <option value="Admin Office">Admin Office</option>
+          <option value="Hall">Hall</option>
+          <option value="Washroom">Washroom</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Department / Role (Short Title)</label>
+        <input type="text" id="new-loc-role" placeholder="e.g., Assistant Prof, CSE (Python)" />
+      </div>
+      <div class="form-group">
+        <label>Brief Introduction / Floor & Block Info</label>
+        <textarea id="new-loc-bio" rows="2" placeholder="e.g., Teaches Python & AI. Cabin is on Block C, 2nd Floor."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Search Keywords (English & Hinglish)</label>
+        <input type="text" id="new-loc-aliases" placeholder="e.g., verma sir python wale sir c204" />
+      </div>
+      <button class="primary-btn" onclick="addCampusLocation()">➕ Add to Map & AI</button>
+
+      <h4 style="margin:16px 0 8px; font-size:13px; color:#38bdf8;">Existing Locations (Search to Edit/Remove)</h4>
+      <input type="text" id="filter-manage-loc" placeholder="Filter rooms/teachers..." oninput="renderManageLocations()" style="width:100%; padding:7px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12.5px; margin-bottom:8px;" />
+      <div id="manage-loc-list" style="max-height:200px; overflow-y:auto;"></div>
+    </div>
+
+    <!-- Tab B: Manage Roles & Blacklist -->
+    <div id="manage-users-panel" style="display:none;">
+      <div class="form-group">
+        <label>Promote or Add Team Member by Gmail</label>
+        <div class="inline-action-row">
+          <input type="email" id="promote-email" placeholder="colleague@gmail.com" />
+          <button class="primary-btn" style="width:auto; padding:8px 12px; white-space:nowrap;" onclick="promoteByEmail('admin')">Make Admin</button>
+          <button id="promote-dev-btn" class="primary-btn" style="width:auto; padding:8px 12px; background:#0284c7; white-space:nowrap;" onclick="promoteByEmail('dev')">Make 🛠️ Dev</button>
+        </div>
+      </div>
+      <div id="owner-transfer-box" class="form-group" style="display:none; margin-top:10px;">
+        <label>👑 Transfer / Grant Owner Role (Owner Only)</label>
+        <div class="inline-action-row">
+          <input type="email" id="owner-email" placeholder="newowner@gmail.com" />
+          <button class="primary-btn" style="width:auto; padding:8px 14px; background:#ca8a04; white-space:nowrap;" onclick="promoteByEmail('owner')">Make Owner</button>
+        </div>
+      </div>
+      <h4 style="margin:14px 0 6px; font-size:13px; color:#38bdf8;">Registered Accounts & Roles</h4>
+      <div id="manage-users-list"></div>
+
+      <div id="blacklistSection" style="margin-top:18px; padding-top:14px; border-top:1px solid #334155; text-align:left;">
+        <h4 style="margin:0 0 10px 0; color:#f87171; font-size:14px;">🚫 Blacklist / Ban User by Gmail</h4>
+        <div class="form-group" style="display:flex; flex-direction:column; gap:6px;">
+          <input type="email" id="banEmailInput" placeholder="Enter Gmail to ban (e.g. user@gmail.com)">
+          <select id="banDurationInput">
+            <option value="1">1 Day</option>
+            <option value="5">5 Days</option>
+            <option value="10">10 Days</option>
+            <option value="permanent">Permanent Ban</option>
+          </select>
+          <input type="text" id="banReasonInput" placeholder="Reason for ban (shown to user)...">
+          <button class="danger-btn" style="padding:8px; font-size:13px;" onclick="banUserByGmail()">Ban Account</button>
+        </div>
+
+        <h4 style="margin:14px 0 8px 0; color:#cbd5e1; font-size:13px;">🔒 Currently Banned Accounts (Unblock)</h4>
+        <div id="bannedUsersList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Existing Location Modal -->
+<div id="edit-loc-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>✏️ Edit Details & Description</h3>
+      <button class="modal-close" onclick="closeModal('edit-loc-modal')">✕</button>
+    </div>
+    <input type="hidden" id="edit-loc-original" />
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="edit-loc-name" />
+    </div>
+    <div class="form-group">
+      <label>Department / Role (Short Title)</label>
+      <input type="text" id="edit-loc-role" />
+    </div>
+    <div class="form-group">
+      <label>Description / Brief Introduction / Floor Info</label>
+      <textarea id="edit-loc-bio" rows="3"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Search Keywords (English & Hinglish)</label>
+      <input type="text" id="edit-loc-aliases" />
+    </div>
+    <button class="primary-btn" onclick="saveEditedLocation()">💾 Save Changes</button>
+  </div>
+</div>
+
+<!-- Settings & Credits Modal -->
+<div id="settings-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="display:flex; align-items:center; margin:0;">
+        <div id="settings-nail" class="nail-anchor" title="Click the nail">
+          <svg class="nail-cracks" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="11" fill="rgba(0,0,0,0.45)" />
+            <path d="M30 30 L12 14 L5 18 M30 30 L48 11 L55 15 M30 30 L51 39 L57 35 M30 30 L24 52 L17 56 M30 30 L9 36"
+                  stroke="rgba(255,255,255,0.55)" stroke-width="1.2" fill="none" stroke-linecap="round" />
+            <path d="M30 30 L13 15 M30 30 L47 12 M30 30 L50 40 M30 30 L25 51"
+                  stroke="rgba(0,0,0,0.75)" stroke-width="1.5" fill="none" />
+          </svg>
+          <div id="nail-head" class="nail-head-3d"></div>
+        </div>
+        <span>Settings &amp; Credits</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('settings-modal')">✕</button>
+    </div>
+
+    <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px; margin-bottom:14px;">
+      <p style="margin:0 0 10px 0; font-weight:700; font-size:14px; color:#38bdf8;">Owners and developers of United campus:</p>
+      <div id="developers-list"></div>
+    </div>
+
+    <button id="openFeedbackBtn" class="primary-btn" onclick="closeModal('settings-modal'); openFeedbackModal();" style="display:none; background:#334155; border:1px solid #475569; margin-bottom:8px;">
+      💬 Suggestions / Complaints
+    </button>
+
+    <button id="settings-manage-shortcut" class="primary-btn" style="display:none; margin-bottom:8px;" onclick="closeModal('settings-modal'); openManageModal();">
+      🛠️ Open Campus & Role Manager
+    </button>
+    <button class="small-btn" style="width:100%; padding:8px;" onclick="closeModal('settings-modal')">Close</button>
+  </div>
+</div>
+
+<!-- Suggestions & Complaints Modal -->
+<div id="feedbackModal" class="modal-overlay" style="display:none;">
+  <div class="modal-card" style="max-width:520px; text-align:left;">
+    <div class="modal-head">
+      <h3>💬 Suggestions & Complaints</h3>
+      <button class="modal-close" onclick="closeFeedbackModal()">×</button>
+    </div>
+
+    <div class="form-group">
+      <label id="feedbackPostingAs" style="color:#38bdf8; font-weight:600;"></label>
+      <select id="feedbackType" style="margin-bottom:8px;">
+        <option value="Suggestion">💡 Suggestion</option>
+        <option value="Complaint">⚠️ Complaint</option>
+      </select>
+      <textarea id="feedbackText" rows="3" placeholder="Write your suggestion or complaint here..."></textarea>
+    </div>
+    <button class="primary-btn" onclick="submitFeedback()">Submit</button>
+
+    <hr style="border:0; border-top:1px solid #334155; margin:16px 0;">
+    <h4 id="feedbackListTitle" style="margin:0 0 10px 0; font-size:13.5px; color:#cbd5e1;">Your Submissions</h4>
+    <div id="feedbackList" style="max-height:260px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Banned User Lockout Screen -->
+<div id="banLockScreen" style="display:none; position:fixed; inset:0; background:#0f172a; z-index:99999; align-items:center; justify-content:center; padding:20px; text-align:center; color:#f8fafc;">
+  <div style="background:#1e293b; border:1px solid #dc2626; border-radius:16px; padding:28px; max-width:420px; width:100%;">
+    <h2 style="color:#ef4444; margin-top:0;">🚫 Account Suspended</h2>
+    <p id="banAccountLabel" style="font-size:13px; color:#94a3b8;"></p>
+    <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin:14px 0; text-align:left;">
+      <div style="font-size:12px; color:#94a3b8;">Reason for Ban:</div>
+      <div id="banReasonDisplay" style="font-size:14px; font-weight:600; color:#f8fafc; margin-top:4px;"></div>
+      <div id="banExpiryDisplay" style="font-size:12px; color:#facc15; margin-top:10px;"></div>
+    </div>
+    <button class="primary-btn" style="background:#334155;" onclick="logoutBannedUser()">Switch / Logout Account</button>
+  </div>
+</div>
+
+<!-- Floating '?' Help Button & Share Pill -->
+<button id="help-btn" title="Open Campus Map Guide" onclick="startTutorial()">?</button>
+<button id="share-room-pill" onclick="copyShareableRoomLink()">🔗 Share Room Link</button>
+
+<!-- First-Time Visitor Modal -->
+<div id="welcome-modal">
+  <div class="welcome-card">
+    <h3>Welcome to UIT Prayagraj Map</h3>
+    <p>Would you like a quick 4-step tour to learn how to search rooms, cabins, and campus facilities?</p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="declineTutorial()">Skip</button>
+      <button class="btn-primary" onclick="acceptTutorial()">Start Tour</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4-Step Interactive Tutorial Layer -->
+<div id="tutorial-overlay">
+  <div id="tutorial-pointer">
+    <div id="hand-icon" class="transparent-hand">👆</div>
+    <div class="tutorial-box">
+      <div id="step-indicator" class="tutorial-step-count">Step 1 of 4</div>
+      <p id="step-description" class="tutorial-text"></p>
+      <div class="tutorial-controls">
+        <button class="btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="endTutorial()">Close</button>
+        <button id="next-step-btn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;" onclick="nextTutorialStep()">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
+  const BASE_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760";
+  const GEMINI_API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+
+  const DEFAULT_DIRECTORY = [
+    { name: "Dr. Dipti Tiwari(HOD)", cat: "HOD Cabin", role: "HOD, Applied Sciences (Chemistry)", bio: "Head of the Department of Applied Sciences at UIT Prayagraj. She specializes in Chemistry and oversees first-year academic coordination.", aliases: "dipti tiwari hod mam chemistry applied sciences" },
+    { name: "Dr. Shashank Dwivedi", cat: "Faculty Cabin", role: "Associate Prof, CSE (Data Mining & COA)", bio: "Associate Professor in the Computer Science & Engineering department, specializing in Data Mining and Computer Organization & Architecture.", aliases: "shashank dwivedi sir cse computer science data mining computer organization coa" },
+    { name: "Mr. Prafull Pandey (Academic Coordinator)", cat: "Faculty Cabin", role: "Academic Coordinator & CSE (Blockchain)", bio: "Assistant Professor in CSE and Academic Coordinator at UIT Prayagraj, specializing in Blockchain and Ethereum technologies.", aliases: "prafull pandey academic coordinator cse computer science blockchain ethereum" },
+    { name: "Mr. Rohit Mishra", cat: "Faculty Cabin", role: "Assistant Prof, CSE (DAA & Software Eng.)", bio: "Assistant Professor in Computer Science & Engineering, teaching Design & Analysis of Algorithms (DAA) and Software Engineering.", aliases: "rohit mishra sir cse computer science daa algorithms software engineering" },
+    { name: "Dr. Mukesh Kumar Shukla", cat: "Faculty Cabin", role: "Associate Prof, Applied Mathematics", bio: "Holds a Ph.D. and serves as an Associate Professor in the Department of Applied Sciences, teaching Engineering Mathematics.", aliases: "mukesh kumar shukla sir math maths mathematics applied mathematics phd" },
+    { name: "Dr. Ravindra Pratap Singh", cat: "Faculty Cabin", role: "Faculty, Mathematics", bio: "Faculty member in the Mathematics department at UIT Prayagraj, guiding students in Engineering Mathematics.", aliases: "ravindra pratap singh sir math maths mathematics" },
+    { name: "Dr. Mohd Rehan Haider", cat: "Faculty Cabin", role: "Faculty, Mechanical Engineering", bio: "Holds an M.Tech. and teaches core subjects in the Department of Mechanical Engineering.", aliases: "rehan haider mohd rehan sir mechanical thermodynamics cad cam" },
+    { name: "Mr. Ram Krishna Sharma", cat: "Faculty Cabin", role: "Faculty, Electronics", bio: "Faculty member in Electronics Engineering, mentoring students in circuit design and electronics labs.", aliases: "ram krishna sharma sir electronics ece basic electronics" },
+    { name: "Dr. Amit Singh", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student guidance and academic queries.", aliases: "amit singh sir" },
+    { name: "Dr. Mohd Osama", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student mentoring.", aliases: "mohd osama mohammad osama sir" },
+    { name: "Mr. Amitabh Srivastava", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for academic assistance.", aliases: "amitabh srivastava sir" },
+    { name: "Dr. Mohammad Shariq", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for coursework and project guidance.", aliases: "mohammad shariq shariq sir" },
+    { name: "Dr. Om Krishna Gupta", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student consultation.", aliases: "om krishna gupta sir" },
+    { name: "Dr. Rama Shankar Gupta", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for academic guidance.", aliases: "rama shankar gupta sir" },
+    { name: "Dr. Sakshi Arora", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in her cabin for student queries and mentoring.", aliases: "sakshi arora mam" },
+    { name: "Dr. Shraddha Tiwari", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in her cabin for academic support.", aliases: "shraddha tiwari mam" },
+    { name: "Dr. Sudhanshu Pandey", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student guidance.", aliases: "sudhanshu pandey sir" },
+    { name: "Mr. Abhay Agrawal", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for academic queries.", aliases: "abhay agrawal sir" },
+    { name: "Mr. Harshit Mishra", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student mentoring.", aliases: "harshit harsit mishra sir" },
+    { name: "Mr. Kushagra Dwivedi", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for academic assistance.", aliases: "kushagra dwivedi sir" },
+    { name: "Ms. Aishwarya Pandey", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in her cabin for student consultation.", aliases: "aishwarya aiswara pandey mam" },
+    { name: "Mr. Tilak Saxena", cat: "Faculty Cabin", role: "Faculty, UIT Prayagraj", bio: "Faculty member at United Institute of Technology, Prayagraj. Available in his cabin for student guidance.", aliases: "tilak saxena sir" },
+    { name: "Chief Executive Officer", cat: "Admin Office", role: "CEO Office", aliases: "ceo chief executive officer" },
+    { name: "Dean office", cat: "Admin Office", role: "Dean Office", aliases: "dean office" },
+    { name: "Principal Office", cat: "Admin Office", role: "Principal Office", aliases: "principal office" },
+    { name: "Head of Department", cat: "Admin Office", role: "HOD Office", aliases: "head of department hod" },
+    { name: "HOD office", cat: "Admin Office", role: "HOD Office", aliases: "hod office" },
+    { name: "Associate Professor", cat: "Faculty Cabin", role: "Faculty", aliases: "associate professor" },
+    { name: "A-101", cat: "Block A Classroom", aliases: "a101 a-101" },
+    { name: "A-102", cat: "Block A Classroom", aliases: "a102 a-102" },
+    { name: "A-103", cat: "Block A Classroom", aliases: "a103 a-103" },
+    { name: "A-201", cat: "Block A Classroom", aliases: "a201 a-201" },
+    { name: "A-202", cat: "Block A Classroom", aliases: "a202 a-202" },
+    { name: "A-203", cat: "Block A Classroom", aliases: "a203 a-203" },
+    { name: "A-204", cat: "Block A Classroom", aliases: "a204 a-204" },
+    { name: "A-205", cat: "Block A Classroom", aliases: "a205 a-205" },
+    { name: "A-301", cat: "Block A Classroom", aliases: "a301 a-301" },
+    { name: "A-302", cat: "Block A Classroom", aliases: "a302 a-302" },
+    { name: "A-303", cat: "Block A Classroom", aliases: "a303 a-303" },
+    { name: "A-304", cat: "Block A Classroom", aliases: "a304 a-304" },
+    { name: "A-305", cat: "Block A Classroom", aliases: "a305 a-305" },
+    { name: "B-11 Faculty room", cat: "Block B Faculty", aliases: "b11 b-11 faculty room" },
+    { name: "B-101", cat: "Block B Classroom", aliases: "b101 b-101" },
+    { name: "B-103", cat: "Block B Classroom", aliases: "b103 b-103" },
+    { name: "B-104", cat: "Block B Classroom", aliases: "b104 b-104" },
+    { name: "B-201", cat: "Block B Classroom", aliases: "b201 b-201" },
+    { name: "B-202", cat: "Block B Classroom", aliases: "b202 b-202" },
+    { name: "B-203", cat: "Block B Classroom", aliases: "b203 b-203" },
+    { name: "B-204", cat: "Block B Classroom", aliases: "b204 b-204" },
+    { name: "C1", cat: "Block C", aliases: "c1" },
+    { name: "C101", cat: "Block C Classroom", aliases: "c101 c-101" },
+    { name: "C102", cat: "Block C Classroom", aliases: "c102 c-102" },
+    { name: "C103", cat: "Block C Classroom", aliases: "c103 c-103" },
+    { name: "C104", cat: "Block C Classroom", aliases: "c104 c-104" },
+    { name: "C105", cat: "Block C Classroom", aliases: "c105 c-105" },
+    { name: "C-201", cat: "Block C Classroom", aliases: "c201 c-201" },
+    { name: "C-202", cat: "Block C Classroom", aliases: "c202 c-202" },
+    { name: "C-203", cat: "Block C Classroom", aliases: "c203 c-203" },
+    { name: "C-204", cat: "Block C Classroom", aliases: "c204 c-204" },
+    { name: "C-205", cat: "Block C Classroom", aliases: "c205 c-205" },
+    { name: "C-206", cat: "Block C Classroom", aliases: "c206 c-206" },
+    { name: "C-301", cat: "Block C Classroom", aliases: "c301 c-301" },
+    { name: "C-302", cat: "Block C Classroom", aliases: "c302 c-302" },
+    { name: "C-303", cat: "Block C Classroom", aliases: "c303 c-303" },
+    { name: "Faculty Room - C13", cat: "Block C Faculty", aliases: "c13 faculty room c13" },
+    { name: "Faculty room - C23", cat: "Block C Faculty", aliases: "c23 faculty room c23" },
+    { name: "Faculty room - C33", cat: "Block C Faculty", aliases: "c33 faculty room c33" },
+    { name: "Faculty Room No. 5", cat: "Faculty Room", aliases: "faculty room 5 no 5" },
+    { name: "Advanced VLSI Design", cat: "Lab", aliases: "vlsi lab advanced vlsi design" },
+    { name: "CAEG Lab", cat: "Lab", aliases: "caeg lab" },
+    { name: "DLC-1", cat: "Lab", aliases: "dlc 1 dlc-1" },
+    { name: "DLC-2", cat: "Lab", aliases: "dlc 2 dlc-2" },
+    { name: "Electronics lab", cat: "Lab", aliases: "electronics lab electroincs" },
+    { name: "Fluids Mechanics Lab", cat: "Lab", aliases: "fluid mechanics lab fluids" },
+    { name: "Innovation Lab", cat: "Lab", aliases: "innovation lab" },
+    { name: "Laboratory EEL-1", cat: "Lab", aliases: "eel 1 eel-1 laboratory" },
+    { name: "laboratory EEL-4", cat: "Lab", aliases: "eel 4 eel-4 laboratory" },
+    { name: "Laboratory EII2", cat: "Lab", aliases: "eii2 laboratory" },
+    { name: "Laboratory ENL-1", cat: "Lab", aliases: "enl 1 enl-1 laboratory" },
+    { name: "Laboratory ENL-2", cat: "Lab", aliases: "enl 2 enl-2 laboratory" },
+    { name: "Laboratory ENL-3", cat: "Lab", aliases: "enl 3 enl-3 laboratory" },
+    { name: "Language Laboratory", cat: "Lab", aliases: "language lab laboratory" },
+    { name: "Network Lab", cat: "Lab", aliases: "network lab" },
+    { name: "Power Electronics Lab", cat: "Lab", aliases: "power electronics lab" },
+    { name: "Smart chemistry lab", cat: "Lab", aliases: "chemistry lab smart chemistry" },
+    { name: "Workshop", cat: "Workshop", aliases: "workshop" },
+    { name: "Assembly Hall", cat: "Hall", aliases: "assembly hall" },
+    { name: "Conference Hall", cat: "Hall", aliases: "conference hall" },
+    { name: "Seminar Hall", cat: "Hall", aliases: "seminar hall" },
+    { name: "Lecture Room", cat: "Classroom", aliases: "lecture room" },
+    { name: "Library", cat: "Facility", aliases: "library" },
+    { name: "Cafe", cat: "Food", aliases: "cafe canteen coffee" },
+    { name: "Cooking", cat: "Facility", aliases: "cooking kitchen" },
+    { name: "Music", cat: "Activity Room", aliases: "music room" },
+    { name: "SPARC", cat: "Center", aliases: "sparc" },
+    { name: "UNITED INCUBATION HUB", cat: "Center", aliases: "united incubation hub incubation" },
+    { name: "General OPD-1", cat: "Medical", aliases: "general opd opd 1 hospital clinic" },
+    { name: "Specialist OPD", cat: "Medical", aliases: "specialist opd clinic" },
+    { name: "Sports faculty office", cat: "Sports", aliases: "sports faculty office" },
+    { name: "Playground", cat: "Outdoor", aliases: "playground ground sports" },
+    { name: "reception", cat: "Help Desk", aliases: "reception front desk inquiry" },
+    { name: "Office", cat: "Admin", aliases: "office" },
+    { name: "Office All Inclusive", cat: "Admin", aliases: "office all inclusive" },
+    { name: "OFFICE SPACE", cat: "Admin", aliases: "office space" },
+    { name: "Extra Room", cat: "Room", aliases: "extra room" },
+    { name: "Faculty Room", cat: "Faculty", aliases: "faculty room" },
+    { name: "Female Faculty Room", cat: "Faculty", aliases: "female faculty room" },
+    { name: "Male Faculty Office", cat: "Faculty", aliases: "male faculty office" },
+    { name: "2-Faculty room", cat: "Faculty", aliases: "2 faculty room" },
+    { name: "Girls Common Room", cat: "Student Facility", aliases: "girls common room" },
+    { name: "Meeting Room", cat: "Meeting", aliases: "meeting room" },
+    { name: "Guard's Room", cat: "Security", aliases: "guard room security" },
+    { name: "main gate", cat: "Entrance", aliases: "main gate entrance" },
+    { name: "Main gate 2", cat: "Entrance", aliases: "main gate 2" },
+    { name: "Back gate", cat: "Entrance", aliases: "back gate" },
+    { name: "Parking", cat: "Parking", aliases: "parking" },
+    { name: "Parking 2", cat: "Parking", aliases: "parking 2" },
+    { name: "Parking gate", cat: "Parking", aliases: "parking gate" },
+    { name: "Boys Washroom", cat: "Washroom", aliases: "boys washroom toilet" },
+    { name: "Male washroom", cat: "Washroom", aliases: "male washroom restroom" },
+    { name: "2-Male washroom", cat: "Washroom", aliases: "2 male washroom" },
+    { name: "Male faculty washroom", cat: "Washroom", aliases: "male faculty washroom" },
+    { name: "Girls Washroom", cat: "Washroom", aliases: "girls washroom toilet" },
+    { name: "Female washroom", cat: "Washroom", aliases: "female washroom restroom" },
+    { name: "2-Female washroom", cat: "Washroom", aliases: "2 female washroom" },
+    { name: "Female faculty washroom", cat: "Washroom", aliases: "female faculty washroom" }
+  ];
+
+  /* =========================================================
+     PASSWORD HASHING HELPER (SHA-256)
+     ========================================================= */
+  async function hashPassword(plain) {
+    if (!plain) return "";
+    try {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(plain);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+        return "sha256:" + Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+    } catch (e) {}
+    return plain;
+  }
+
+  async function verifyPassword(enteredPlain, storedPass) {
+    if (!storedPass) return false;
+    if (storedPass.startsWith("sha256:")) {
+      const enteredHash = await hashPassword(enteredPlain);
+      return enteredHash === storedPass;
+    }
+    // Backward compatible with legacy plaintext passwords
+    return enteredPlain === storedPass;
+  }
+
+  /* =========================================================
+     SEARCH, CHIPS & MAPPEDIN FOCUS
+     ========================================================= */
+  function saveRecentSearch(locationName) {
+    try {
+      const raw = localStorage.getItem("uit_recent_searches");
+      let recents = raw ? JSON.parse(raw) : [];
+      recents = [locationName, ...recents.filter(r => r !== locationName)].slice(0, 4);
+      localStorage.setItem("uit_recent_searches", JSON.stringify(recents));
+    } catch (e) {}
+  }
+
+  function focusLocationOnMap(locationName, btnElement) {
+    const banner = document.getElementById("nav-banner");
+    const navText = document.getElementById("nav-text");
+    const bioToast = document.getElementById("bio-toast");
+    const bioContent = document.getElementById("bio-toast-content");
+
+    saveRecentSearch(locationName);
+    updateSharePill(locationName);
+
+    const mapFrame = document.getElementById("map-frame");
+    if (mapFrame) {
+      mapFrame.src = `${BASE_MAP_URL}?location=${encodeURIComponent(locationName)}`;
+    }
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(locationName).catch(() => {});
+    }
+
+    navText.textContent = `📍 Focusing "${locationName}" on the map...`;
+    banner.style.display = "flex";
+
+    const entry = CAMPUS_DIRECTORY.find(item => item.name === locationName);
+    if (entry && entry.bio) {
+      bioContent.innerHTML =
+        `<div class="faculty-card-title">👨‍🏫 ${entry.name}</div>` +
+        `<div class="faculty-card-role">${entry.role || entry.cat}</div>` +
+        `<div class="faculty-card-bio">${entry.bio}</div>`;
+      bioToast.style.display = "block";
+    } else {
+      bioToast.style.display = "none";
+    }
+
+    if (btnElement) {
+      btnElement.textContent = "✅ Selected on Map";
+      btnElement.style.background = "#22c55e";
+      btnElement.style.color = "#ffffff";
+    }
+  }
+
+  const topSearch = document.getElementById("top-search");
+  const dropdown = document.getElementById("search-dropdown");
+  const searchClearBtn = document.getElementById("search-clear-btn");
+
+  topSearch.addEventListener("focus", () => {
+    if (topSearch.value.trim() !== "") return;
+    try {
+      const raw = localStorage.getItem("uit_recent_searches");
+      const recents = raw ? JSON.parse(raw) : [];
+      if (recents.length > 0) {
+        dropdown.innerHTML = `<div class="dropdown-header">Recent Searches</div>` +
+          recents.map(name => `
+            <div class="search-item" onclick="selectTopMatch('${name.replace(/'/g, "\\'")}')">
+              <span>🕒 ${name}</span>
+              <span class="search-cat">Show again</span>
+            </div>
+          `).join("");
+        dropdown.style.display = "block";
+      }
+    } catch (e) {}
+  });
+
+  topSearch.addEventListener("input", () => {
+    const rawVal = topSearch.value.trim();
+    const q = rawVal.toLowerCase();
+    if (searchClearBtn) searchClearBtn.style.display = rawVal.length > 0 ? "block" : "none";
+    updateSharePill(rawVal);
+
+    if (!q) {
+      dropdown.style.display = "none";
+      return;
+    }
+    const matches = CAMPUS_DIRECTORY.filter(item =>
+      item.name.toLowerCase().includes(q) ||
+      (item.aliases && item.aliases.toLowerCase().includes(q)) ||
+      (item.role && item.role.toLowerCase().includes(q))
+    ).slice(0, 8);
+
+    if (matches.length === 0) {
+      dropdown.style.display = "none";
+      return;
+    }
+
+    dropdown.innerHTML = matches.map(m => `
+      <div class="search-item" onclick="selectTopMatch('${m.name.replace(/'/g, "\\'")}')">
+        <span>${m.name}</span>
+        <span class="search-cat">${m.role || m.cat}</span>
+      </div>
+    `).join("");
+    dropdown.style.display = "block";
+  });
+
+  function selectTopMatch(name) {
+    topSearch.value = name;
+    if (searchClearBtn) searchClearBtn.style.display = "block";
+    dropdown.style.display = "none";
+    focusLocationOnMap(name);
+  }
+
+  let lastOpenedChipCategory = null;
+  function filterByCategory(categoryKey) {
+    const isVisible = dropdown.style.display === "block";
+    if (isVisible && lastOpenedChipCategory === categoryKey) {
+      dropdown.style.display = "none";
+      lastOpenedChipCategory = null;
+      return;
+    }
+    lastOpenedChipCategory = categoryKey;
+
+    let filtered = [];
+    if (categoryKey === "Faculty") {
+      filtered = CAMPUS_DIRECTORY.filter(i => i.cat.includes("Faculty") || i.cat.includes("HOD"));
+    } else if (categoryKey === "Lab") {
+      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Lab" || i.cat === "Workshop");
+    } else if (categoryKey === "Admin") {
+      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Admin Office" || i.cat === "Admin" || i.cat === "HOD Cabin");
+    } else if (categoryKey === "Hall") {
+      filtered = CAMPUS_DIRECTORY.filter(i => ["Hall", "Facility", "Center", "Activity Room"].includes(i.cat));
+    } else if (categoryKey === "Washroom") {
+      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Washroom");
+    } else if (categoryKey === "Medical") {
+      filtered = CAMPUS_DIRECTORY.filter(i => ["Medical", "Help Desk", "Security", "Student Facility"].includes(i.cat));
+    } else if (categoryKey === "Entrance") {
+      filtered = CAMPUS_DIRECTORY.filter(i => ["Entrance", "Parking", "Food", "Outdoor"].includes(i.cat));
+    }
+
+    topSearch.value = "";
+    if (searchClearBtn) searchClearBtn.style.display = "none";
+    dropdown.innerHTML = `<div class="dropdown-header">${categoryKey} (${filtered.length})</div>` +
+      filtered.map(m => `
+        <div class="search-item" onclick="selectTopMatch('${m.name.replace(/'/g, "\\'")}')">
+          <span>${m.name}</span>
+          <span class="search-cat">${m.role || m.cat}</span>
+        </div>
+      `).join("");
+    dropdown.style.display = "block";
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".quick-search-wrap") && !e.target.closest("#chip-slider-wrapper")) {
+      dropdown.style.display = "none";
+      lastOpenedChipCategory = null;
+    }
+  });
+
+  function startFromMainGate() {
+    topSearch.value = "main gate";
+    if (searchClearBtn) searchClearBtn.style.display = "block";
+    dropdown.style.display = "none";
+    focusLocationOnMap("main gate");
+  }
+
+  function resetCampusMap() {
+    topSearch.value = "";
+    dropdown.style.display = "none";
+    lastOpenedChipCategory = null;
+    if (searchClearBtn) searchClearBtn.style.display = "none";
+    const sharePill = document.getElementById("share-room-pill");
+    if (sharePill) sharePill.style.display = "none";
+    document.getElementById("nav-banner").style.display = "none";
+    document.getElementById("bio-toast").style.display = "none";
+    const mapFrame = document.getElementById("map-frame");
+    if (mapFrame && mapFrame.src !== DEFAULT_MAP_URL) {
+      mapFrame.src = DEFAULT_MAP_URL;
+    }
+    if (window.location.search.includes("room=")) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("room");
+      window.history.replaceState({}, "", cleanUrl.toString());
+    }
+  }
+
+  function updateSharePill(roomQuery) {
+    const pill = document.getElementById("share-room-pill");
+    if (!pill) return;
+    if (roomQuery && roomQuery.length >= 2) {
+      pill.dataset.room = roomQuery;
+      pill.textContent = `🔗 Share "${roomQuery}"`;
+      pill.style.display = "inline-flex";
+    } else {
+      pill.style.display = "none";
+    }
+  }
+
+  function copyShareableRoomLink() {
+    const pill = document.getElementById("share-room-pill");
+    const room = pill ? pill.dataset.room : "";
+    if (!room) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", room);
+    navigator.clipboard.writeText(url.toString()).then(() => {
+      const oldText = pill.textContent;
+      pill.textContent = "✅ Link Copied!";
+      setTimeout(() => { pill.textContent = oldText; }, 2000);
+    }).catch(() => {
+      prompt("Copy this shareable room link:", url.toString());
+    });
+  }
+
+  function slideChipBar(amount) {
+    const chipBar = document.querySelector(".chip-bar");
+    if (chipBar) chipBar.scrollBy({ left: amount, behavior: "smooth" });
+  }
+
+  /* =========================================================
+     AI CHATBOT & VOICE SEARCH
+     ========================================================= */
+  let isWaiting = false;
+
+  function toggleAI() {
+    const box = document.getElementById("ai-chat-box");
+    box.style.display = (box.style.display === "flex") ? "none" : "flex";
+  }
+
+  function quickAsk(text) {
+    document.getElementById("ai-input").value = text;
+    askCampusAI();
+  }
+
+  function addMsg(htmlText, className) {
+    const container = document.getElementById("chat-messages");
+    const div = document.createElement("div");
+    const id = "msg-" + Date.now() + Math.random().toString(36).slice(2, 6);
+    div.id = id;
+    div.className = "msg " + className;
+    div.innerHTML = htmlText;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return id;
+  }
+
+  function findLocalMatches(query) {
+    const lower = query.toLowerCase();
+    const wantsPerson = /\b(mam|ma'am|madam|sir|dr|mr|ms|miss|teacher|faculty|prof|professor|hod|wali|wale|padhate|padhati|teaches)\b/.test(lower);
+    const wantsLab = /\b(lab|laboratory|workshop)\b/.test(lower);
+
+    const cleaned = lower
+      .replace(/\b(where|is|the|for|to|find|show|me|please|who|teaches|subject|mam|ma'am|madam|sir|dr|mr|ms|miss|cabin|room|office|ka|ki|ke|kaha|kahan|hai|jana|kidhar|wali|wale|teacher|faculty|prof|professor|padhate|padhati)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (cleaned.length < 2) return [];
+
+    const words = cleaned.split(" ").filter(w => w.length >= 2);
+    const scored = [];
+
+    for (const item of CAMPUS_DIRECTORY) {
+      const nameLower = item.name.toLowerCase();
+      const aliasLower = (item.aliases || "").toLowerCase();
+      const roleLower = (item.role || "").toLowerCase();
+      const combined = `${nameLower} ${aliasLower} ${roleLower}`;
+
+      let score = 0;
+      if (nameLower === cleaned) score += 20;
+
+      for (const w of words) {
+        const wordRegex = new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+        if (wordRegex.test(combined)) score += 8;
+        else if (combined.includes(w)) score += 4;
+      }
+
+      if (score > 0) {
+        const isPerson = item.cat.includes("Faculty") || item.cat.includes("HOD") || item.cat.includes("Admin");
+        const isLab = item.cat.includes("Lab") || item.cat.includes("Workshop");
+        if (wantsPerson && isPerson) score += 18;
+        if (wantsLab && isLab) score += 18;
+        scored.push({ item, score });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    if (scored.length === 0 || scored[0].score < 4) return [];
+    if (scored[0].score >= 25 && (scored.length === 1 || scored[0].score - scored[1].score >= 8)) {
+      return [scored[0].item];
+    }
+
+    const minAcceptable = Math.max(4, scored[0].score - 6);
+    return scored.filter(s => s.score >= minAcceptable).slice(0, 6).map(s => s.item);
+  }
+
+  async function askCampusAI() {
+    const input = document.getElementById("ai-input");
+    const sendBtn = document.getElementById("ai-send-btn");
+    const question = input.value.trim();
+
+    if (!question || isWaiting) return;
+
+    addMsg(question, "msg-user");
+    input.value = "";
+
+    const matches = findLocalMatches(question);
+    if (matches.length === 1) {
+      const m = matches[0];
+      focusLocationOnMap(m.name);
+      const bioHtml = m.bio
+        ? `<div class="faculty-card"><div class="faculty-card-role">${m.role || m.cat}</div><div class="faculty-card-bio">${m.bio}</div></div>`
+        : ` (${m.role || m.cat})`;
+      addMsg(
+        `Mil gaya! <b>${m.name}</b>${bioHtml}` +
+        `<button class="map-jump-btn" onclick="focusLocationOnMap('${m.name.replace(/'/g, "\\'")}', this)">📍 Show on Map</button>`,
+        "msg-ai"
+      );
+      return;
+    } else if (matches.length > 1) {
+      const listHtml = matches.map(m =>
+        `<div style="margin-top:8px; padding-top:6px; border-top:1px solid #475569;">` +
+        `• <b>${m.name}</b> <br><small style="color:#38bdf8;">${m.role || m.cat}</small>` +
+        (m.bio ? `<br><small style="color:#cbd5e1;">${m.bio}</small>` : ``) +
+        `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${m.name.replace(/'/g, "\\'")}', this)">📍 Select ${m.name}</button></div>`
+      ).join("");
+      addMsg(`Isse jude <b>${matches.length} options</b> mile hain. Aapko kahan jana hai? Choose below:${listHtml}`, "msg-ai");
+      return;
+    }
+
+    if (!GEMINI_API_KEY || GEMINI_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
+      addMsg("Exact match nahi mila. Try typing a teacher's name (like <b>Dipti</b> or <b>Shashank</b>), a subject (like <b>Math</b> or <b>Electronics</b>), or a room number (like <b>C104</b>)!", "msg-ai");
+      return;
+    }
+
+    isWaiting = true;
+    sendBtn.disabled = true;
+    const waitId = addMsg("Finding best match...", "msg-ai");
+
+    const locationNames = CAMPUS_DIRECTORY.map(d => d.name).join(", ");
+    const systemGuide =
+      "You are a friendly UIT Prayagraj campus guide speaking a natural mix of English and Hinglish. " +
+      "Match the user's request to the closest exact location name from this list: [" +
+      locationNames +
+      "]. Reply in 1-2 short sentences telling them the exact location name from the list.";
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemGuide }] },
+          contents: [{ parts: [{ text: question }] }],
+          generationConfig: { maxOutputTokens: 80, temperature: 0.1 }
+        })
+      });
+
+      clearTimeout(timeoutId);
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+
+      if (res.ok && reply) {
+        const mentioned = CAMPUS_DIRECTORY.find(item => reply.toLowerCase().includes(item.name.toLowerCase()));
+        let finalHtml = reply;
+        if (mentioned) {
+          focusLocationOnMap(mentioned.name);
+          finalHtml += `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${mentioned.name.replace(/'/g, "\\'")}', this)">📍 Show on Map</button>`;
+        }
+        document.getElementById(waitId).innerHTML = finalHtml;
+      } else {
+        document.getElementById(waitId).textContent = "Try typing a short keyword like 'C104', 'Dipti', or 'Math sir'!";
+      }
+    } catch (e) {
+      clearTimeout(timeoutId);
+      document.getElementById(waitId).textContent = "Quick tip: Type a keyword like 'C104', 'Dipti', or 'Library' for instant results!";
+    } finally {
+      isWaiting = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  let recognition = null;
+  let isListening = false;
+
+  function startVoiceSearch() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById("ai-mic-btn");
+    const input = document.getElementById("ai-input");
+
+    if (!SpeechRecognition) {
+      addMsg("Voice search is not supported in this browser. Please use Google Chrome or Edge!", "msg-ai");
+      return;
+    }
+    if (isListening && recognition) {
+      recognition.stop();
+      return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn.classList.add("listening");
+      input.placeholder = "Listening... boliye (e.g. Dipti mam cabin)";
+    };
+    recognition.onresult = (event) => {
+      input.value = event.results[0][0].transcript;
+      askCampusAI();
+    };
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed") {
+        addMsg("Microphone permission blocked! Please allow mic access in your browser's address bar.", "msg-ai");
+      } else {
+        input.placeholder = "Couldn't hear clearly, try again...";
+      }
+    };
+    recognition.onend = () => {
+      isListening = false;
+      micBtn.classList.remove("listening");
+      input.placeholder = "Ask or tap mic...";
+    };
+    recognition.start();
+  }
+
+  /* =========================================================
+     FIREBASE CLOUD SYNC, AUTH, ROLES & LIVE DIRECTORY
+     ========================================================= */
+  const firebaseConfig = {
+    apiKey: "AIzaSyBkTrtmqJ45frzDFK5jC-5xksW1Rfuu47c",
+    authDomain: "uit-campus-map.firebaseapp.com",
+    projectId: "uit-campus-map",
+    storageBucket: "uit-campus-map.firebasestorage.app",
+    messagingSenderId: "996442126862",
+    appId: "1:996442126862:web:ad8c3a435db63167ac9a5f"
+  };
+
+  let db = null;
+  if (typeof firebase !== "undefined" && firebaseConfig.apiKey !== "PASTE_YOUR_FIREBASE_API_KEY") {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    db = firebase.firestore();
+if (firebase.auth) {
+  firebase.auth().signInAnonymously().catch((err) => console.warn("Auth err:", err));
+}
+  }
+
+  const PRIMARY_OWNER_EMAIL = "shreyastripathi96@gmail.com";
+  let CAMPUS_DIRECTORY = [];
+  let CLOUD_USERS = [];
+  let DEV_DESCS_CACHE = {};
+  let lastAnimatedUser = "";
+
+  function loadDirectory() {
+    const saved = localStorage.getItem("uit_custom_directory");
+    if (saved) {
+      try { CAMPUS_DIRECTORY = JSON.parse(saved); }
+      catch (e) { CAMPUS_DIRECTORY = [...DEFAULT_DIRECTORY]; }
+    } else {
+      CAMPUS_DIRECTORY = [...DEFAULT_DIRECTORY];
+    }
+
+    if (db) {
+      db.collection("campus_data").doc("directory").onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().items)) {
+          CAMPUS_DIRECTORY = doc.data().items;
+          localStorage.setItem("uit_custom_directory", JSON.stringify(CAMPUS_DIRECTORY));
+          const manageModal = document.getElementById("manage-modal");
+          if (manageModal && manageModal.style.display === "flex") {
+            renderManageLocations();
+          }
+        } else {
+          saveDirectory();
+        }
+      }, (err) => console.warn("Directory snapshot error:", err));
+
+      db.collection("campus_data").doc("users").onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().list)) {
+          CLOUD_USERS = doc.data().list;
+          localStorage.setItem("uit_users", JSON.stringify(CLOUD_USERS));
+          updateTopRoleUI();
+          syncOwnerControls();
+          const manageModal = document.getElementById("manage-modal");
+          if (manageModal && manageModal.style.display === "flex") {
+            renderManageUsers();
+          }
+        } else {
+          saveUsers(getUsers());
+        }
+      }, (err) => console.warn("Users snapshot error:", err));
+
+      db.collection("campus_meta").doc("dev_descriptions").onSnapshot((doc) => {
+        if (doc.exists && doc.data() && doc.data().descs) {
+          DEV_DESCS_CACHE = doc.data().descs;
+          localStorage.setItem("uit_dev_descs", JSON.stringify(DEV_DESCS_CACHE));
+          renderDevelopers();
+        }
+      }, (err) => console.warn("Dev descriptions sync error:", err));
+    }
+  }
+
+  function saveDirectory() {
+    localStorage.setItem("uit_custom_directory", JSON.stringify(CAMPUS_DIRECTORY));
+    if (db) {
+      db.collection("campus_data").doc("directory").set({
+        items: CAMPUS_DIRECTORY,
+        updatedAt: Date.now()
+      }).catch((err) => console.error("Cloud sync error:", err));
+    }
+  }
+
+  function getUsers() {
+    const raw = localStorage.getItem("uit_users");
+    const source = CLOUD_USERS.length > 0 ? CLOUD_USERS : (raw ? JSON.parse(raw) : []);
+    const users = source.map(u => ({ ...u }));
+    const ownerIdx = users.findIndex(u => u.email.toLowerCase() === PRIMARY_OWNER_EMAIL);
+    if (ownerIdx === -1) {
+      users.push({
+        name: "Shreyas Tripathi",
+        email: PRIMARY_OWNER_EMAIL,
+        password: "",
+        role: "owner",
+        nickname: "",
+        isTrueOwner: true
+      });
+    } else {
+      users[ownerIdx].isTrueOwner = true;
+      if (!users[ownerIdx].role) users[ownerIdx].role = "owner";
+    }
+    return users;
+  }
+
+  function saveUsers(users) {
+    const cleanUsers = JSON.parse(JSON.stringify(users));
+    CLOUD_USERS = cleanUsers;
+    localStorage.setItem("uit_users", JSON.stringify(cleanUsers));
+    if (db) {
+      return db.collection("campus_data").doc("users").set({
+        list: cleanUsers,
+        updatedAt: Date.now()
+      }).catch((err) => {
+        console.error("User sync error:", err);
+        alert("Cloud sync failed: " + err.message);
+      });
+    }
+    return Promise.resolve();
+  }
+
+  function getCurrentUser() {
+    const email = localStorage.getItem("uit_current_user");
+    if (!email) return null;
+    return getUsers().find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
+  }
+
+  function isTrueOwnerAccount() {
+    const u = getCurrentUser();
+    if (!u || !u.email) return false;
+    return u.email.toLowerCase() === PRIMARY_OWNER_EMAIL || u.role === "owner" || u.isTrueOwner === true;
+  }
+
+  function getEffectiveUser() {
+    const u = getCurrentUser();
+    if (!u) return null;
+    const trueOwner = isTrueOwnerAccount();
+    const activeRole = (u.role || "user").toLowerCase();
+    return { ...u, role: activeRole, trueRole: trueOwner ? "owner" : activeRole };
+  }
+
+  function getActiveAccount() {
+    return getEffectiveUser();
+  }
+
+  function getDisplayName(user) {
+    if (!user) return "Guest";
+    const nick = (user.nickname || "").trim();
+    return nick || user.name || user.email.split("@")[0];
+  }
+
+  function updateTopRoleUI() {
+    const user = getEffectiveUser();
+    window.currentUser = user;
+    const badge = document.getElementById("user-badge-btn");
+    const manageBtn = document.getElementById("manage-campus-btn");
+    const introBadge = document.getElementById("role-intro-badge");
+
+    badge.className = "role-badge";
+    if (!user || user.role === "guest") {
+      badge.textContent = user ? `👤 ${getDisplayName(user)} (Guest)` : "👤 Guest • Sign In";
+      manageBtn.style.display = "none";
+      if (introBadge) {
+        introBadge.style.display = "none";
+        introBadge.classList.remove("pop-center", "dock-left");
+      }
+      if (!user) lastAnimatedUser = "";
+    } else {
+      const displayName = getDisplayName(user);
+      if (user.role === "owner") {
+        badge.textContent = `👑 ${displayName}`;
+        badge.classList.add("owner");
+        manageBtn.style.display = "inline-flex";
+        triggerRoleAnimation("owner", displayName, user.nickname);
+      } else if (user.role === "dev") {
+        badge.textContent = `🛠️ ${displayName}`;
+        badge.classList.add("admin");
+        manageBtn.style.display = "inline-flex";
+        triggerRoleAnimation("dev", displayName, user.nickname);
+      } else if (user.role === "admin") {
+        badge.textContent = `🛡️ ${displayName}`;
+        badge.classList.add("admin");
+        manageBtn.style.display = "inline-flex";
+        triggerRoleAnimation("admin", displayName, user.nickname);
+      } else {
+        badge.textContent = `🎓 ${displayName}`;
+        manageBtn.style.display = "none";
+        if (introBadge) {
+          introBadge.style.display = "none";
+          introBadge.classList.remove("pop-center", "dock-left");
+        }
+      }
+    }
+    updateSettingsVisibility();
+    updateMaintenanceTabVisibility();
+    if (typeof applyMaintenanceUI === "function") applyMaintenanceUI();
+    if (typeof window.positionSupermanInOpenSky === "function") {
+      requestAnimationFrame(window.positionSupermanInOpenSky);
+    }
+  }
+
+  function triggerRoleAnimation(userRole, displayName, hasCustomNickname) {
+    const role = (userRole || "").toLowerCase().trim();
+    if (!["owner", "dev", "admin"].includes(role)) return;
+
+    const currentKey = `${role}_${displayName}`;
+    const badge = document.getElementById("role-intro-badge");
+    const emojiEl = document.getElementById("badge-emoji");
+    const roleLabelEl = document.getElementById("badge-role-label");
+    const firstNameEl = document.getElementById("badge-first-name");
+    const lastNameEl = document.getElementById("badge-last-name");
+    const greetingEl = document.getElementById("badge-greeting");
+
+    if (hasCustomNickname) {
+      firstNameEl.textContent = displayName;
+      lastNameEl.textContent = "";
+      lastNameEl.style.display = "none";
+    } else {
+      const nameParts = (displayName || "User").trim().split(/\s+/);
+      firstNameEl.textContent = nameParts[0] || "";
+      lastNameEl.textContent = nameParts.slice(1).join(" ") || "";
+      lastNameEl.style.display = lastNameEl.textContent ? "" : "none";
+    }
+
+    const hasNick = Boolean(hasCustomNickname && String(hasCustomNickname).trim());
+
+    if (role === "owner") {
+      emojiEl.textContent = "👑";
+      roleLabelEl.textContent = "Owner";
+      greetingEl.textContent = hasNick
+        ? `Greetings ${displayName}, Owner of UIT Campus`
+        : "Greetings Owner of UIT Campus";
+    } else if (role === "dev") {
+      emojiEl.textContent = "🛠️";
+      roleLabelEl.textContent = "Dev";
+      greetingEl.textContent = hasNick
+        ? `Greetings ${displayName}, Developer of UIT Campus`
+        : "Greetings One of the original developer of UIT campus";
+    } else if (role === "admin") {
+      emojiEl.textContent = "🛡️";
+      roleLabelEl.textContent = "Admin";
+      greetingEl.textContent = `Greetings ${displayName}`;
+    }
+
+    if (lastAnimatedUser === currentKey) {
+      badge.style.display = "flex";
+      return;
+    }
+    lastAnimatedUser = currentKey;
+
+    badge.classList.remove("pop-center", "dock-left");
+    badge.style.display = "flex";
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        badge.classList.add("pop-center");
+      });
+    });
+
+    setTimeout(() => {
+      badge.classList.remove("pop-center");
+      badge.classList.add("dock-left");
+    }, 1000);
+  }
+
+  function openAuthModal() {
+    const user = getEffectiveUser();
+    document.getElementById("auth-msg").style.display = "none";
+    if (user) {
+      document.getElementById("auth-forms-wrap").style.display = "none";
+      document.getElementById("profile-wrap").style.display = "block";
+      const roleMap = {
+        owner: "👑 Owner",
+        dev: "🛠️ Developer",
+        admin: "🛡️ Admin",
+        user: "🎓 Student / User",
+        guest: "👤 Guest"
+      };
+      const roleLabel = roleMap[user.role] || "👤 Normal User";
+      document.getElementById("profile-summary").innerHTML =
+        `<b>Name:</b> ${getDisplayName(user)}<br><b>Gmail:</b> ${user.email}<br><b>Role:</b> ${roleLabel}`;
+      syncOwnerControls();
+    } else {
+      document.getElementById("auth-forms-wrap").style.display = "block";
+      document.getElementById("profile-wrap").style.display = "none";
+    }
+    document.getElementById("auth-modal").style.display = "flex";
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  }
+
+  function openSettingsModal() {
+    const user = getEffectiveUser();
+    const shortcut = document.getElementById("settings-manage-shortcut");
+    if (shortcut) {
+      shortcut.style.display = (user && ["owner", "admin", "dev"].includes(user.role)) ? "block" : "none";
+    }
+    updateSettingsVisibility();
+    renderDevelopers();
+    document.getElementById("settings-modal").style.display = "flex";
+  }
+
+  function switchAuthTab(tab) {
+    document.getElementById("auth-msg").style.display = "none";
+    document.getElementById("tab-login").classList.toggle("active", tab === "login");
+    document.getElementById("tab-register").classList.toggle("active", tab === "register");
+    document.getElementById("login-form").style.display = tab === "login" ? "block" : "none";
+    document.getElementById("register-form").style.display = tab === "register" ? "block" : "none";
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById("auth-msg");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+
+  /* =========================================================
+     EMAILJS OTP VERIFICATION
+     ========================================================= */
+  const EMAILJS_PUBLIC_KEY = "mUGPFPg6TheLibyZW";
+  const EMAILJS_SERVICE_ID = "service_c1lmvwb";
+  const EMAILJS_TEMPLATE_ID = "template_qoapqms";
+  let pendingRegistration = null;
+
+  function resetRegisterSteps() {
+    pendingRegistration = null;
+    document.getElementById("auth-msg").style.display = "none";
+    document.getElementById("reg-step-1").style.display = "block";
+    document.getElementById("reg-step-2").style.display = "none";
+    document.getElementById("reg-otp-input").value = "";
+  }
+
+  async function sendRegistrationOTP() {
+    const name = document.getElementById("reg-name").value.trim();
+    const email = document.getElementById("reg-email").value.trim().toLowerCase();
+    const pass = document.getElementById("reg-pass").value;
+    const confirm = document.getElementById("reg-confirm").value;
+    const btn = document.getElementById("send-otp-btn");
+
+    document.getElementById("auth-msg").style.display = "none";
+
+    if (!name || !email || !pass) return showAuthError("Please fill in all fields.");
+    if (!email.endsWith("@gmail.com")) return showAuthError("Please enter a valid @gmail.com address.");
+    if (pass.length < 4) return showAuthError("Password must be at least 4 characters.");
+    if (pass !== confirm) return showAuthError("Password and Confirm Password do not match.");
+
+    if (db) {
+      try {
+        const snap = await db.collection("campus_data").doc("users").get();
+        if (snap.exists && Array.isArray(snap.data().list)) {
+          CLOUD_USERS = snap.data().list;
+          localStorage.setItem("uit_users", JSON.stringify(CLOUD_USERS));
+        }
+      } catch (e) {}
+    }
+
+    const users = getUsers();
+    const existingIdx = users.findIndex(u => u.email.toLowerCase() === email);
+    if (existingIdx !== -1 && users[existingIdx].password) {
+      return showAuthError("This Gmail is already registered. Please Sign In.");
+    }
+
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    pendingRegistration = { name, email, pass, otpCode, expiresAt: Date.now() + 5 * 60 * 1000 };
+
+    btn.disabled = true;
+    btn.textContent = "Sending OTP...";
+
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_name: name,
+        to_email: email,
+        otp_code: otpCode
+      });
+      document.getElementById("reg-step-1").style.display = "none";
+      document.getElementById("reg-step-2").style.display = "block";
+      document.getElementById("otp-sent-info").textContent = "We sent a 6-digit OTP to " + email + ". Enter it within 5 minutes:";
+    } catch (err) {
+      console.error("EmailJS Error:", err);
+      showAuthError("Failed to send OTP email. Check your EmailJS keys and internet connection.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "📩 Send 6-Digit OTP to Gmail";
+    }
+  }
+
+  async function verifyAndCreateAccount() {
+    const enteredOtp = document.getElementById("reg-otp-input").value.trim();
+
+    if (!pendingRegistration) return showAuthError("Session expired. Please request a new OTP.");
+    if (Date.now() > pendingRegistration.expiresAt) {
+      resetRegisterSteps();
+      return showAuthError("OTP expired after 5 minutes. Please request a new code.");
+    }
+    if (enteredOtp !== pendingRegistration.otpCode) {
+      return showAuthError("Incorrect OTP code. Please check your Gmail inbox and try again.");
+    }
+
+    const { name, email, pass } = pendingRegistration;
+    const hashedPass = await hashPassword(pass);
+    const users = getUsers();
+    const existingIdx = users.findIndex(u => u.email.toLowerCase() === email);
+    const assignedRole = (email === PRIMARY_OWNER_EMAIL) ? "owner" : (existingIdx !== -1 ? users[existingIdx].role : "user");
+    const existingNick = existingIdx !== -1 ? (users[existingIdx].nickname || "") : "";
+    const existingTrueOwner = (email === PRIMARY_OWNER_EMAIL) || (existingIdx !== -1 && users[existingIdx].isTrueOwner === true);
+    const account = { name, email, password: hashedPass, role: assignedRole, nickname: existingNick, isTrueOwner: existingTrueOwner };
+
+    if (existingIdx !== -1) users.splice(existingIdx, 1, account);
+    else users.push(account);
+
+    saveUsers(users);
+    localStorage.setItem("uit_current_user", email);
+    pendingRegistration = null;
+    resetRegisterSteps();
+    updateTopRoleUI();
+    closeModal("auth-modal");
+  }
+
+  async function handleLogin() {
+    const email = document.getElementById("login-email").value.trim().toLowerCase();
+    const pass = document.getElementById("login-pass").value;
+
+    if (!email || !pass) return showAuthError("Enter your Gmail and password.");
+
+    if (db) {
+      try {
+        const snap = await db.collection("campus_data").doc("users").get();
+        if (snap.exists && Array.isArray(snap.data().list)) {
+          CLOUD_USERS = snap.data().list;
+          localStorage.setItem("uit_users", JSON.stringify(CLOUD_USERS));
+        }
+      } catch (err) {
+        console.error("Cloud login fetch failed:", err);
+        return showAuthError("Cloud sync error: " + err.message);
+      }
+    }
+
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email.toLowerCase() === email);
+    const user = idx !== -1 ? users[idx] : null;
+
+    if (!user || !user.password) {
+      return showAuthError("Account not found or password not set yet. Please click Register first!");
+    }
+
+    const valid = await verifyPassword(pass, user.password);
+    if (!valid) {
+      return showAuthError("Incorrect password.");
+    }
+
+    // Upgrade legacy plaintext password to SHA-256 hash automatically
+    if (!user.password.startsWith("sha256:")) {
+      users[idx].password = await hashPassword(pass);
+      saveUsers(users);
+    }
+
+    localStorage.setItem("uit_current_user", email);
+    localStorage.removeItem("uit_owner_preview_role");
+    lastAnimatedUser = "";
+    updateTopRoleUI();
+    checkActiveBanLockout();
+    closeModal("auth-modal");
+  }
+
+  async function handleLogout() {
+    localStorage.removeItem("uit_current_user");
+    localStorage.removeItem("uit_owner_preview_role");
+    lastAnimatedUser = "";
+    window.currentUser = null;
+    updateTopRoleUI();
+    syncOwnerControls();
+    closeModal("auth-modal");
+  }
+
+  /* =========================================================
+     CUSTOM NICKNAME & OWNER ROLE SWITCHER
+     ========================================================= */
+  function syncOwnerControls() {
+    const user = getEffectiveUser();
+    const trueOwner = isTrueOwnerAccount();
+
+    const switcherBox = document.getElementById("owner-role-switcher-box");
+    if (switcherBox) switcherBox.style.display = trueOwner ? "flex" : "none";
+
+    if (trueOwner && user) {
+      const activeRole = (user.role || "owner").toLowerCase();
+      document.querySelectorAll(".role-pill-btn").forEach((btn) => {
+        btn.classList.toggle("active-role", btn.dataset.role === activeRole);
+      });
+    }
+
+    const nickInput = document.getElementById("custom-nickname-input");
+    const nickCounter = document.getElementById("nick-char-count");
+    if (nickInput && user) {
+      const nick = user.nickname || "";
+      if (document.activeElement !== nickInput) {
+        nickInput.value = nick;
+      }
+      if (nickCounter) nickCounter.textContent = `${nickInput.value.length} / 100`;
+    }
+  }
+
+ function saveCustomNickname() {
+    const realUser = getCurrentUser();
+    if (!realUser) {
+      alert("Please sign in first.");
+      return;
+    }
+    const input = document.getElementById("custom-nickname-input");
+    const btn = document.getElementById("save-nickname-btn");
+    const counter = document.getElementById("nick-char-count");
+    if (!input) return;
+
+    const cleanNick = input.value.trim().slice(0, 100);
+    input.value = cleanNick;
+    if (counter) counter.textContent = `${cleanNick.length} / 100`;
+
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email.toLowerCase() === realUser.email.toLowerCase());
+    if (idx !== -1) {
+      users[idx].nickname = cleanNick;
+      users[idx].isTrueOwner = users[idx].isTrueOwner || users[idx].email.toLowerCase() === PRIMARY_OWNER_EMAIL;
+      lastAnimatedUser = "";
+      saveUsers(users);
+      updateTopRoleUI();
+      const manageModal = document.getElementById("manage-modal");
+      if (manageModal && manageModal.style.display === "flex") {
+        renderManageUsers();
+      }
+      openAuthModal();
+    }
+
+    if (btn) {
+      btn.textContent = "Saved!";
+      setTimeout(() => { btn.textContent = "Save"; }, 1200);
+    }
+  }
+
+  function switchOwnerPreviewRole(newRole) {
+    if (!isTrueOwnerAccount()) {
+      alert("Owner permission not detected on this account.");
+      return;
+    }
+    const realUser = getCurrentUser();
+    if (!realUser) return;
+
+    const role = newRole.toLowerCase();
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email.toLowerCase() === realUser.email.toLowerCase());
+    if (idx !== -1) {
+      users[idx].isTrueOwner = true;
+      users[idx].role = role;
+      localStorage.removeItem("uit_owner_preview_role");
+      lastAnimatedUser = "";
+      saveUsers(users);
+      updateTopRoleUI();
+      const manageModal = document.getElementById("manage-modal");
+      if (manageModal && manageModal.style.display === "flex") {
+        renderManageUsers();
+      }
+      openAuthModal();
+    }
+  }
+
+  /* =========================================================
+     OWNER & ADMIN MANAGEMENT PANEL
+     ========================================================= */
+  function openManageModal() {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    document.getElementById("owner-transfer-box").style.display = (user.role === "owner") ? "block" : "none";
+    updateMaintenanceTabVisibility();
+    switchManageTab("loc");
+    renderManageLocations();
+    renderManageUsers();
+    renderBannedUsersList();
+    document.getElementById("manage-modal").style.display = "flex";
+  }
+
+  function switchManageTab(tab) {
+    document.getElementById("mtab-loc").classList.toggle("active", tab === "loc");
+    document.getElementById("mtab-users").classList.toggle("active", tab === "users");
+    const maintTab = document.getElementById("tab-maintenance-btn");
+    if (maintTab) maintTab.classList.remove("active");
+
+    document.getElementById("manage-loc-panel").style.display = tab === "loc" ? "block" : "none";
+    document.getElementById("manage-users-panel").style.display = tab === "users" ? "block" : "none";
+    const maintPanel = document.getElementById("maint-manager-panel");
+    if (maintPanel) maintPanel.style.display = "none";
+  }
+
+  function addCampusLocation() {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    const name = document.getElementById("new-loc-name").value.trim();
+    const cat = document.getElementById("new-loc-cat").value;
+    const role = document.getElementById("new-loc-role").value.trim() || cat;
+    const bio = document.getElementById("new-loc-bio").value.trim();
+    const aliases = (document.getElementById("new-loc-aliases").value.trim() + " " + name).toLowerCase();
+
+    if (!name) return alert("Please enter a Name for the teacher, room, or lab.");
+
+    CAMPUS_DIRECTORY.unshift({ name, cat, role, bio, aliases });
+    saveDirectory();
+
+    document.getElementById("new-loc-name").value = "";
+    document.getElementById("new-loc-role").value = "";
+    document.getElementById("new-loc-bio").value = "";
+    document.getElementById("new-loc-aliases").value = "";
+    renderManageLocations();
+    alert(`✅ "${name}" added & synced live!`);
+  }
+
+  function removeCampusLocation(locName) {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+    if (!confirm(`Remove "${locName}" from the map directory and AI?`)) return;
+
+    CAMPUS_DIRECTORY = CAMPUS_DIRECTORY.filter(item => item.name !== locName);
+    saveDirectory();
+    renderManageLocations();
+  }
+
+  function openEditLocation(locName) {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    const item = CAMPUS_DIRECTORY.find(i => i.name === locName);
+    if (!item) return;
+
+    document.getElementById("edit-loc-original").value = item.name;
+    document.getElementById("edit-loc-name").value = item.name;
+    document.getElementById("edit-loc-role").value = item.role || "";
+    document.getElementById("edit-loc-bio").value = item.bio || "";
+    document.getElementById("edit-loc-aliases").value = item.aliases || "";
+    document.getElementById("edit-loc-modal").style.display = "flex";
+  }
+
+  function saveEditedLocation() {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    const originalName = document.getElementById("edit-loc-original").value;
+    const newName = document.getElementById("edit-loc-name").value.trim();
+    const newRole = document.getElementById("edit-loc-role").value.trim();
+    const newBio = document.getElementById("edit-loc-bio").value.trim();
+    const newAliases = document.getElementById("edit-loc-aliases").value.trim().toLowerCase();
+
+    if (!newName) return alert("Name cannot be empty.");
+
+    const idx = CAMPUS_DIRECTORY.findIndex(i => i.name === originalName);
+    if (idx !== -1) {
+      CAMPUS_DIRECTORY[idx].name = newName;
+      CAMPUS_DIRECTORY[idx].role = newRole || CAMPUS_DIRECTORY[idx].cat;
+      CAMPUS_DIRECTORY[idx].bio = newBio;
+      CAMPUS_DIRECTORY[idx].aliases = newAliases || newName.toLowerCase();
+      saveDirectory();
+    }
+
+    closeModal("edit-loc-modal");
+    renderManageLocations();
+    alert(`✅ Updated "${newName}" across all devices!`);
+  }
+
+  function renderManageLocations() {
+    const q = (document.getElementById("filter-manage-loc").value || "").toLowerCase();
+    const list = document.getElementById("manage-loc-list");
+    const filtered = CAMPUS_DIRECTORY.filter(i => i.name.toLowerCase().includes(q)).slice(0, 30);
+
+    list.innerHTML = filtered.map(item => `
+      <div class="list-row">
+        <div><b>${item.name}</b><br><small style="color:#94a3b8;">${item.role || item.cat}</small></div>
+        <div style="flex-shrink:0;">
+          <button class="small-btn" onclick="openEditLocation('${item.name.replace(/'/g, "\\'")}')">✏️ Edit</button>
+          <button class="danger-btn" onclick="removeCampusLocation('${item.name.replace(/'/g, "\\'")}')">Remove</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function promoteByEmail(newRole) {
+    const currentUser = getEffectiveUser();
+    if (!currentUser) return;
+    if (newRole === "owner" && currentUser.role !== "owner") return alert("Only an Owner can assign a new Owner.");
+    if (newRole === "dev" && !["owner", "dev"].includes(currentUser.role)) return alert("Only an Owner or Developer can assign a Developer.");
+    if (newRole === "admin" && !["owner", "admin", "dev"].includes(currentUser.role)) return;
+
+    const inputId = newRole === "owner" ? "owner-email" : "promote-email";
+    const targetEmail = document.getElementById(inputId).value.trim().toLowerCase();
+    if (!targetEmail || !targetEmail.endsWith("@gmail.com")) return alert("Enter a valid @gmail.com address.");
+
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email.toLowerCase() === targetEmail);
+
+    if (idx === -1) {
+      users.push({
+        name: targetEmail.split("@")[0],
+        email: targetEmail,
+        password: "",
+        role: newRole,
+        nickname: "",
+        isTrueOwner: newRole === "owner"
+      });
+    } else {
+      const targetIsOwner = users[idx].role === "owner" || users[idx].isTrueOwner || users[idx].email.toLowerCase() === PRIMARY_OWNER_EMAIL;
+      if (targetIsOwner && !isTrueOwnerAccount()) return alert("Only an Owner can modify an Owner's role.");
+      if (users[idx].role === "dev" && !["owner", "dev"].includes(currentUser.role)) return alert("Admins cannot modify a Developer's role.");
+      users[idx].role = newRole;
+      if (newRole === "owner") users[idx].isTrueOwner = true;
+    }
+
+    saveUsers(users);
+    document.getElementById(inputId).value = "";
+    renderManageUsers();
+    updateTopRoleUI();
+  }
+
+  function changeUserRole(targetEmail, action) {
+    const currentUser = getEffectiveUser();
+    if (!currentUser) return;
+
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email.toLowerCase() === targetEmail.toLowerCase());
+    if (idx === -1) return;
+
+    const target = users[idx];
+    const targetIsProtectedOwner = target.role === "owner" || target.isTrueOwner || target.email.toLowerCase() === PRIMARY_OWNER_EMAIL;
+    if (targetIsProtectedOwner && currentUser.trueRole !== "owner") {
+      return alert("Security Rule: Only an Owner can modify or remove an Owner.");
+    }
+    if ((target.role === "dev" || action === "dev") && !["owner", "dev"].includes(currentUser.role)) {
+      return alert("Security Rule: Only an Owner or Developer can assign, modify, or remove a Developer.");
+    }
+
+    if (action === "remove") {
+      if (target.email.toLowerCase() === PRIMARY_OWNER_EMAIL) {
+        return alert("The primary Owner account cannot be removed.");
+      }
+      users.splice(idx, 1);
+    } else {
+      target.role = action;
+      if (action === "owner") target.isTrueOwner = true;
+      else if (target.email.toLowerCase() !== PRIMARY_OWNER_EMAIL) target.isTrueOwner = false;
+    }
+
+    saveUsers(users);
+    renderManageUsers();
+    updateTopRoleUI();
+  }
+
+  function renderManageUsers() {
+    const currentUser = getEffectiveUser();
+    if (!currentUser) return;
+    const users = getUsers();
+    const container = document.getElementById("manage-users-list");
+    const canManageDev = currentUser.role === "owner" || currentUser.role === "dev";
+    const promoteDevBtn = document.getElementById("promote-dev-btn");
+    if (promoteDevBtn) promoteDevBtn.style.display = canManageDev ? "inline-block" : "none";
+
+    container.innerHTML = users.map(u => {
+      const icon = u.role === "owner" ? "👑" : u.role === "dev" ? "🛠️" : u.role === "admin" ? "🛡️" : "👤";
+      const isProtectedOwner = u.role === "owner" || u.isTrueOwner || u.email.toLowerCase() === PRIMARY_OWNER_EMAIL;
+      let actions = "";
+
+      if (isProtectedOwner) {
+        if (currentUser.trueRole === "owner" && u.email.toLowerCase() !== currentUser.email.toLowerCase()) {
+          actions = `<button class="small-btn" onclick="changeUserRole('${u.email}', 'admin')">Demote to Admin</button>` +
+                    `<button class="danger-btn" onclick="changeUserRole('${u.email}', 'remove')">Remove</button>`;
+        } else {
+          actions = `<span style="color:#94a3b8; font-size:11px;">Protected</span>`;
+        }
+      } else if (u.role === "dev") {
+        if (canManageDev) {
+          actions = `<button class="small-btn" onclick="changeUserRole('${u.email}', 'admin')">Demote to Admin</button>` +
+                    `<button class="small-btn" onclick="changeUserRole('${u.email}', 'user')">Remove Dev</button>` +
+                    (currentUser.role === "owner" ? `<button class="small-btn" onclick="changeUserRole('${u.email}', 'owner')">Make 👑</button>` : "") +
+                    `<button class="danger-btn" onclick="changeUserRole('${u.email}', 'remove')">Remove</button>`;
+        } else {
+          actions = `<span style="color:#38bdf8; font-size:11px;">🛠️ Developer</span>`;
+        }
+      } else if (u.role === "admin") {
+        actions = `<button class="small-btn" onclick="changeUserRole('${u.email}', 'user')">Remove Admin</button>` +
+                  (canManageDev ? `<button class="small-btn" onclick="changeUserRole('${u.email}', 'dev')">Make 🛠️ Dev</button>` : "") +
+                  (currentUser.role === "owner" ? `<button class="small-btn" onclick="changeUserRole('${u.email}', 'owner')">Make 👑</button>` : "") +
+                  `<button class="danger-btn" onclick="changeUserRole('${u.email}', 'remove')">Remove</button>`;
+      } else {
+        actions = `<button class="small-btn" onclick="changeUserRole('${u.email}', 'admin')">Make Admin</button>` +
+                  (canManageDev ? `<button class="small-btn" onclick="changeUserRole('${u.email}', 'dev')">Make 🛠️ Dev</button>` : "") +
+                  (currentUser.role === "owner" ? `<button class="small-btn" onclick="changeUserRole('${u.email}', 'owner')">Make 👑</button>` : "") +
+                  `<button class="danger-btn" onclick="changeUserRole('${u.email}', 'remove')">Remove</button>`;
+      }
+
+      return `
+        <div class="list-row">
+          <div><b>${icon} ${getDisplayName(u)}</b><br><small style="color:#94a3b8;">${u.email} (${u.role})</small></div>
+          <div>${actions}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  /* =========================================================
+     3D TRAFFIC LIGHT MAINTENANCE CONTROL
+     ========================================================= */
+  let currentMaintState = { active: false, light: "green", reason: "App is in maintenance" };
+  try {
+    const cachedMaint = localStorage.getItem("uit_maintenance_state");
+    if (cachedMaint) currentMaintState = JSON.parse(cachedMaint);
+  } catch (e) {}
+
+  function isOwnerOrDev() {
+    const user = getEffectiveUser();
+    if (!user || !user.email || user.role === "guest") return false;
+    return user.role === "owner" || user.role === "dev";
+  }
+
+  function updateMaintenanceTabVisibility() {
+    const tabBtn = document.getElementById("tab-maintenance-btn");
+    if (tabBtn) tabBtn.style.display = isOwnerOrDev() ? "inline-flex" : "none";
+  }
+
+  function openMaintenanceTab() {
+    if (!isOwnerOrDev()) return;
+    document.getElementById("manage-loc-panel").style.display = "none";
+    document.getElementById("manage-users-panel").style.display = "none";
+    document.getElementById("maint-manager-panel").style.display = "block";
+    document.querySelectorAll("#manage-modal .tab-btn").forEach((btn) => btn.classList.remove("active"));
+    document.getElementById("tab-maintenance-btn").classList.add("active");
+  }
+
+  function applyMaintenanceUI(state) {
+    currentMaintState = state || currentMaintState;
+    const privileged = isOwnerOrDev();
+    const overlay = document.getElementById("maintenance-overlay");
+    const miniBox = document.getElementById("dev-mini-maintenance");
+
+    const subStatus = currentMaintState.light === "yellow" ? "Almost done." : "It will take time.";
+    const reasonText = (currentMaintState.reason && currentMaintState.reason.trim())
+      ? currentMaintState.reason.trim()
+      : "App is in maintenance";
+
+    ["red", "yellow", "green"].forEach((color) => {
+      const bigBulb = document.getElementById("main-tl-" + color);
+      const smallBulb = document.getElementById("mini-tl-" + color);
+      if (bigBulb) bigBulb.classList.toggle("lit", currentMaintState.light === color);
+      if (smallBulb) smallBulb.classList.toggle("lit", currentMaintState.light === color);
+    });
+
+    document.getElementById("maint-display-reason").textContent = reasonText;
+    document.getElementById("maint-display-status").textContent = subStatus;
+    document.getElementById("mini-maint-reason").textContent = reasonText;
+    document.getElementById("mini-maint-status").textContent = subStatus;
+
+    if (!currentMaintState.active || currentMaintState.light === "green") {
+      overlay.classList.remove("active");
+      miniBox.classList.remove("active");
+      return;
+    }
+
+    if (privileged) {
+      overlay.classList.remove("active");
+      miniBox.classList.add("active");
+    } else {
+      miniBox.classList.remove("active");
+      overlay.classList.add("active");
+    }
+  }
+
+  async function setMaintenanceLight(color) {
+    if (!isOwnerOrDev()) return;
+    const inputEl = document.getElementById("maint-reason-input");
+    let reason = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : currentMaintState.reason;
+
+    if (color === "red") {
+      const typed = inputEl ? inputEl.value.trim() : "";
+      const prompted = typed || window.prompt("Enter maintenance reason (leave blank for default):", "");
+      reason = (prompted && prompted.trim()) ? prompted.trim() : "App is in maintenance";
+      if (inputEl) inputEl.value = reason;
+    }
+
+    const newState = {
+      active: color !== "green",
+      light: color,
+      reason: reason || "App is in maintenance",
+      updatedAt: Date.now()
+    };
+
+    localStorage.setItem("uit_maintenance_state", JSON.stringify(newState));
+    applyMaintenanceUI(newState);
+
+    if (db) {
+      try {
+        await db.collection("campus_meta").doc("maintenance_state").set(newState, { merge: true });
+      } catch (err) {
+        console.warn("Maintenance cloud sync error:", err);
+      }
+    }
+  }
+
+  /* =========================================================
+     DEVELOPERS CREDITS & 3D HAMMERED NAIL (WITH CLOUD SYNC)
+     ========================================================= */
+  const developers = [
+    { id: "dev_1", name: "1. Shreyas Tripathi", defaultDesc: "Founder & Lead Developer of United Campus Indoor Map." },
+    { id: "dev_2", name: "2. Shreyansh Jaiswal", defaultDesc: "Co-Developer & Campus Data Contributor." },
+    { id: "dev_3", name: "3. Shivendra Singh", defaultDesc: "Co-Developer & Campus Mapping Contributor." },
+    { id: "dev_4", name: "4. Siddharth Yadav", defaultDesc: "Co-Developer & Testing Contributor." },
+    { id: "dev_5", name: "5. Sagar Kumar Bhartiya", defaultDesc: "Co-Developer & Design Contributor." }
+  ];
+
+  try {
+    const cachedDescs = localStorage.getItem("uit_dev_descs");
+    if (cachedDescs) DEV_DESCS_CACHE = JSON.parse(cachedDescs);
+  } catch (e) {}
+
+  let openDevId = null;
+
+  function renderDevelopers() {
+    const listContainer = document.getElementById("developers-list");
+    if (!listContainer) return;
+    const activeU = getEffectiveUser();
+    const isOwner = !!(activeU && activeU.role === "owner");
+    listContainer.innerHTML = "";
+
+    developers.forEach((dev) => {
+      const savedText = DEV_DESCS_CACHE[dev.id] || localStorage.getItem("dev_desc_" + dev.id) || dev.defaultDesc;
+      const isOpen = openDevId === dev.id;
+
+      const item = document.createElement("div");
+      item.className = "dev-item";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dev-name-btn";
+      btn.innerHTML = `<span>${dev.name}</span><span style="font-size:12px; opacity:0.75;">${isOpen ? "▲" : "▼"}</span>`;
+      btn.addEventListener("click", () => {
+        openDevId = (openDevId === dev.id) ? null : dev.id;
+        renderDevelopers();
+      });
+
+      const box = document.createElement("div");
+      box.className = "dev-desc-box" + (isOpen ? " open" : "");
+
+      const textP = document.createElement("p");
+      textP.style.margin = "0";
+      textP.textContent = savedText;
+      box.appendChild(textP);
+
+      if (isOwner) {
+        const textarea = document.createElement("textarea");
+        textarea.className = "dev-edit-area";
+        textarea.rows = 3;
+        textarea.maxLength = 500;
+        textarea.value = savedText;
+        textarea.placeholder = "Write description (max 500 characters)...";
+
+        const saveRow = document.createElement("div");
+        saveRow.className = "dev-save-row";
+        const counter = document.createElement("span");
+        counter.textContent = `${textarea.value.length} / 500`;
+        textarea.addEventListener("input", () => { counter.textContent = `${textarea.value.length} / 500`; });
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "dev-save-btn";
+        saveBtn.textContent = "Save";
+        saveBtn.addEventListener("click", () => {
+          const cleanText = textarea.value.slice(0, 500);
+          DEV_DESCS_CACHE[dev.id] = cleanText;
+          localStorage.setItem("dev_desc_" + dev.id, cleanText);
+          localStorage.setItem("uit_dev_descs", JSON.stringify(DEV_DESCS_CACHE));
+          textP.textContent = cleanText;
+          if (db) {
+            db.collection("campus_meta").doc("dev_descriptions").set({
+              descs: DEV_DESCS_CACHE,
+              updatedAt: Date.now()
+            }, { merge: true }).catch(err => console.warn("Dev desc cloud save failed:", err));
+          }
+          saveBtn.textContent = "Saved!";
+          setTimeout(() => (saveBtn.textContent = "Save"), 1200);
+        });
+
+        saveRow.appendChild(counter);
+        saveRow.appendChild(saveBtn);
+        box.appendChild(textarea);
+        box.appendChild(saveRow);
+      }
+
+      item.appendChild(btn);
+      item.appendChild(box);
+      listContainer.appendChild(item);
+    });
+  }
+
+  /* =========================================================
+     SUGGESTIONS, COMPLAINTS & BLACKLIST / BAN SYSTEM
+     ========================================================= */
+  let CLOUD_FEEDBACK_CACHE = JSON.parse(localStorage.getItem("campus_feedback_v1") || "[]");
+  let CLOUD_BANS_CACHE = JSON.parse(localStorage.getItem("campus_banned_users_v1") || "[]");
+
+  function updateSettingsVisibility() {
+    const user = getEffectiveUser();
+    const btn = document.getElementById("openFeedbackBtn");
+    if (!btn) return;
+    btn.style.display = (user && user.email && user.role !== "guest") ? "block" : "none";
+  }
+
+  function getFeedbackData() { return CLOUD_FEEDBACK_CACHE; }
+
+  function saveFeedbackData(list) {
+    CLOUD_FEEDBACK_CACHE = list;
+    localStorage.setItem("campus_feedback_v1", JSON.stringify(list));
+    if (db) {
+      db.collection("campus_meta").doc("feedback").set({
+        items: list,
+        updatedAt: Date.now()
+      }).catch(err => console.warn("Feedback cloud save failed:", err));
+    }
+  }
+
+  function openFeedbackModal() {
+    const user = getEffectiveUser();
+    if (!user || !user.email || user.role === "guest") {
+      return alert("Please login with Gmail to submit suggestions or complaints.");
+    }
+    const modal = document.getElementById("feedbackModal");
+    modal.style.zIndex = "9999";
+    document.getElementById("feedbackPostingAs").innerText = `Logged in as: ${user.email} (${(user.role || "user").toUpperCase()})`;
+    const isStaff = ["owner", "dev", "admin"].includes((user.role || "").toLowerCase());
+    document.getElementById("feedbackListTitle").innerText = isStaff ? "All User Suggestions & Complaints" : "Your Submissions & Replies";
+    renderFeedbackList();
+    modal.style.display = "flex";
+  }
+
+  function closeFeedbackModal() {
+    document.getElementById("feedbackModal").style.display = "none";
+  }
+
+  function submitFeedback() {
+    const currentUser = getEffectiveUser();
+    if (!currentUser || !currentUser.email) return alert("Please sign in first.");
+
+    const type = document.getElementById("feedbackType").value;
+    const text = document.getElementById("feedbackText").value.trim();
+    if (!text) return alert("Please write your message first.");
+
+    const list = getFeedbackData();
+    list.unshift({
+      id: Date.now(),
+      email: currentUser.email.toLowerCase(),
+      name: getDisplayName(currentUser),
+      role: currentUser.role || "user",
+      type: type,
+      text: text,
+      time: new Date().toLocaleString(),
+      reply: "",
+      repliedBy: ""
+    });
+    saveFeedbackData(list);
+    document.getElementById("feedbackText").value = "";
+    renderFeedbackList();
+  }
+
+  function replyToFeedback(id) {
+    const currentUser = getEffectiveUser();
+    if (!currentUser || !currentUser.email) return;
+
+    const input = document.getElementById("replyInput_" + id);
+    if (!input || !input.value.trim()) return;
+    const list = getFeedbackData();
+    const item = list.find(x => x.id === id);
+    if (item) {
+      item.reply = input.value.trim();
+      item.repliedBy = `${currentUser.email} (${currentUser.role})`;
+      saveFeedbackData(list);
+      renderFeedbackList();
+    }
+  }
+
+  function deleteFeedback(id) {
+    const user = getEffectiveUser();
+    const myRole = (user && user.role) ? user.role.toLowerCase() : "guest";
+    if (!["owner", "dev", "admin"].includes(myRole)) {
+      return alert("Permission Denied: Only Owner, Dev, or Admin can delete suggestions.");
+    }
+    if (!confirm("Delete this suggestion/complaint for everyone?")) return;
+
+    saveFeedbackData(getFeedbackData().filter(item => item.id !== id));
+    renderFeedbackList();
+  }
+
+  function renderFeedbackList() {
+    const container = document.getElementById("feedbackList");
+    const all = getFeedbackData();
+    const user = getEffectiveUser();
+    const role = (user && user.role) ? user.role.toLowerCase() : "guest";
+    const isStaff = ["owner", "dev", "admin"].includes(role);
+    const visible = isStaff ? all : all.filter(item => user && item.email === user.email.toLowerCase());
+
+    if (visible.length === 0) {
+      container.innerHTML = `<div style="color:#94a3b8; font-size:12.5px; padding:8px 0;">No suggestions or complaints yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = visible.map(item => `
+      <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; font-size:12.5px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; color:#38bdf8; font-size:11px; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+          <span><b>${item.type}</b> • From: <b>${item.email}</b></span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="color:#94a3b8;">${item.time}</span>
+            ${isStaff ? `<button class="danger-btn" style="padding:2px 6px; font-size:10.5px;" onclick="deleteFeedback(${item.id})">Delete</button>` : ""}
+          </div>
+        </div>
+        <div style="color:#f8fafc; margin-bottom:6px;">${item.text}</div>
+        ${item.reply ? `
+          <div style="background:#1e293b; border-left:3px solid #22c55e; padding:6px 8px; border-radius:4px; margin-top:6px;">
+            <div style="font-size:11px; color:#4ade80;">Reply from ${item.repliedBy}:</div>
+            <div style="color:#e2e8f0; margin-top:2px;">${item.reply}</div>
+          </div>
+        ` : ""}
+        ${isStaff ? `
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="text" id="replyInput_${item.id}" placeholder="Write reply..." style="flex:1; padding:5px 8px; font-size:12px; border-radius:6px; border:1px solid #475569; background:#1e293b; color:#fff;">
+            <button class="small-btn" onclick="replyToFeedback(${item.id})">Reply</button>
+          </div>
+        ` : ""}
+      </div>
+    `).join("");
+  }
+
+  function getBannedUsers() { return CLOUD_BANS_CACHE; }
+
+  function saveBannedUsers(list) {
+    CLOUD_BANS_CACHE = list;
+    localStorage.setItem("campus_banned_users_v1", JSON.stringify(list));
+    if (db) {
+      db.collection("campus_meta").doc("bans").set({
+        items: list,
+        updatedAt: Date.now()
+      }).catch(err => console.warn("Bans cloud save failed:", err));
+    }
+  }
+
+  function getTargetRoleByEmail(email) {
+    const found = getUsers().find(u => u.email.toLowerCase() === email.toLowerCase());
+    return found ? found.role : "user";
+  }
+
+  function banUserByGmail() {
+    const currentUser = getEffectiveUser();
+    if (!currentUser || !currentUser.email) return alert("Please sign in first.");
+
+    const email = document.getElementById("banEmailInput").value.trim().toLowerCase();
+    const duration = document.getElementById("banDurationInput").value;
+    const reason = document.getElementById("banReasonInput").value.trim();
+
+    if (!email || !email.includes("@")) return alert("Please enter a valid Gmail address.");
+    if (!reason) return alert("Please enter a reason for the ban.");
+    if (email === currentUser.email.toLowerCase()) return alert("You cannot ban yourself.");
+
+    const myRole = currentUser.role;
+    const targetRole = getTargetRoleByEmail(email);
+
+    if (myRole === "admin" && (targetRole === "dev" || targetRole === "owner")) {
+      return alert("Permission Denied: Admins cannot ban Developers or Owners.");
+    }
+    if (myRole === "dev" && targetRole === "owner") {
+      return alert("Permission Denied: Developers cannot ban the Owner.");
+    }
+    if (!["owner", "dev", "admin"].includes(myRole)) {
+      return alert("Permission Denied.");
+    }
+
+    const expiresAt = duration === "permanent"
+      ? null
+      : Date.now() + (parseInt(duration, 10) * 24 * 60 * 60 * 1000);
+
+    const banned = getBannedUsers().filter(b => b.email !== email);
+    banned.push({
+      email: email,
+      targetRole: targetRole,
+      reason: reason,
+      durationLabel: duration === "permanent" ? "Permanent" : `${duration} Day(s)`,
+      expiresAt: expiresAt,
+      bannedBy: `${currentUser.email} (${myRole})`
+    });
+
+    saveBannedUsers(banned);
+    document.getElementById("banEmailInput").value = "";
+    document.getElementById("banReasonInput").value = "";
+    renderBannedUsersList();
+    alert(`${email} has been banned (${duration === "permanent" ? "Permanent" : duration + " days"}).`);
+  }
+
+  function unbanUser(email) {
+    const currentUser = getEffectiveUser();
+    if (!currentUser) return;
+    const banned = getBannedUsers();
+    const record = banned.find(b => b.email === email);
+    if (!record) return;
+
+    const myRole = currentUser.role;
+    if (myRole === "admin" && (record.targetRole === "dev" || record.targetRole === "owner")) {
+      return alert("Permission Denied: Admins cannot unban Developers or Owners.");
+    }
+    if (myRole === "dev" && record.targetRole === "owner") {
+      return alert("Permission Denied: Developers cannot unban an Owner.");
+    }
+
+    saveBannedUsers(banned.filter(b => b.email !== email));
+    renderBannedUsersList();
+  }
+
+  function renderBannedUsersList() {
+    const container = document.getElementById("bannedUsersList");
+    if (!container) return;
+
+    const now = Date.now();
+    const currentBans = getBannedUsers();
+    const activeBans = currentBans.filter(b => !b.expiresAt || b.expiresAt > now);
+
+    // Only write to Firestore when an expired ban actually needs removal
+    if (activeBans.length !== currentBans.length) {
+      saveBannedUsers(activeBans);
+    }
+
+    if (activeBans.length === 0) {
+      container.innerHTML = `<div style="color:#94a3b8; font-size:12px;">No active bans.</div>`;
+      return;
+    }
+
+    container.innerHTML = activeBans.map(b => `
+      <div class="list-row" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:600; color:#f8fafc;">${b.email} <span style="color:#facc15; font-size:11px;">(${b.durationLabel})</span></div>
+          <div style="font-size:11px; color:#94a3b8;">Reason: ${b.reason}</div>
+        </div>
+        <button class="small-btn" style="background:#16a34a; border:none;" onclick="unbanUser('${b.email}')">Unblock</button>
+      </div>
+    `).join("");
+  }
+
+  function checkActiveBanLockout() {
+    const user = getCurrentUser();
+    const now = Date.now();
+    const currentBans = getBannedUsers();
+    const activeBans = currentBans.filter(b => !b.expiresAt || b.expiresAt > now);
+
+    if (activeBans.length !== currentBans.length) {
+      saveBannedUsers(activeBans);
+    }
+
+    const screen = document.getElementById("banLockScreen");
+    if (!user || !user.email) {
+      if (screen) screen.style.display = "none";
+      return;
+    }
+
+    const match = activeBans.find(b => b.email === user.email.toLowerCase());
+    if (match && screen) {
+      document.getElementById("banAccountLabel").innerText = `Account: ${match.email}`;
+      document.getElementById("banReasonDisplay").innerText = match.reason;
+      document.getElementById("banExpiryDisplay").innerText = match.expiresAt
+        ? `Ban expires on: ${new Date(match.expiresAt).toLocaleString()}`
+        : "Duration: Permanent Ban";
+      screen.style.display = "flex";
+    } else if (screen) {
+      screen.style.display = "none";
+    }
+  }
+
+  async function logoutBannedUser() {
+    await handleLogout();
+    location.reload();
+  }
+
+  function startLiveCloudModerationSync() {
+    if (!db) return;
+
+    db.collection("campus_meta").doc("maintenance_state").onSnapshot((doc) => {
+      if (doc.exists && doc.data()) {
+        localStorage.setItem("uit_maintenance_state", JSON.stringify(doc.data()));
+        applyMaintenanceUI(doc.data());
+      }
+    });
+
+    db.collection("campus_meta").doc("feedback").onSnapshot((doc) => {
+      if (doc.exists && Array.isArray(doc.data().items)) {
+        CLOUD_FEEDBACK_CACHE = doc.data().items;
+        localStorage.setItem("campus_feedback_v1", JSON.stringify(CLOUD_FEEDBACK_CACHE));
+        const modal = document.getElementById("feedbackModal");
+        if (modal && modal.style.display === "flex") renderFeedbackList();
+      }
+    });
+
+    db.collection("campus_meta").doc("bans").onSnapshot((doc) => {
+      if (doc.exists && Array.isArray(doc.data().items)) {
+        CLOUD_BANS_CACHE = doc.data().items;
+        localStorage.setItem("campus_banned_users_v1", JSON.stringify(CLOUD_BANS_CACHE));
+        renderBannedUsersList();
+        checkActiveBanLockout();
+      }
+    });
+  }
+
+  /* =========================================================
+     TUTORIAL & WELCOME MODAL
+     ========================================================= */
+  let currentStep = 0;
+  const tutorialSteps = [
+    {
+      selector: ".chip-bar",
+      hand: "👆",
+      text: "These are category groups. Select any group to filter and view rooms, labs, or faculty cabins by department."
+    },
+    {
+      selector: "#top-search",
+      hand: "👆",
+      text: "Use this main search bar at the top (or press '/' on your keyboard) to quickly locate any room, cabin, or faculty member."
+    },
+    {
+      selector: "#map-frame",
+      position: "mappedin-search",
+      hand: "👆",
+      text: "You can also pan, zoom, switch floors, and search directly inside the interactive Mappedin map right here."
+    },
+    {
+      selector: "#ai-toggle-btn",
+      position: "top-right-corner",
+      hand: "👇",
+      text: "Not sure of the exact room name? Click Ask Campus AI below to search using a simple description or voice!"
+    }
+  ];
+
+  function renderStep() {
+    const step = tutorialSteps[currentStep];
+    const pointer = document.getElementById("tutorial-pointer");
+    const handIcon = document.getElementById("hand-icon");
+    const stepIndicator = document.getElementById("step-indicator");
+    const stepDescription = document.getElementById("step-description");
+    const nextBtn = document.getElementById("next-step-btn");
+
+    handIcon.textContent = step.hand;
+    stepIndicator.textContent = `Step ${currentStep + 1} of ${tutorialSteps.length}`;
+    stepDescription.textContent = step.text;
+    nextBtn.textContent = currentStep === tutorialSteps.length - 1 ? "Finish" : "Next →";
+
+    pointer.classList.toggle("point-down", step.hand === "👇");
+
+    const ptrWidth = pointer.offsetWidth || Math.min(300, window.innerWidth * 0.9);
+    const ptrHeight = pointer.offsetHeight || 190;
+    const isMobile = window.innerWidth <= 680;
+    const target = document.querySelector(step.selector);
+
+    handIcon.style.position = "relative";
+    handIcon.style.left = "0px";
+
+    if (step.position === "mappedin-search" && target) {
+      const mapRect = target.getBoundingClientRect();
+      const targetX = isMobile ? (mapRect.left + mapRect.width / 2) : (mapRect.left + 160);
+      const boxLeft = Math.max(12, Math.min(targetX - ptrWidth / 2, window.innerWidth - ptrWidth - 12));
+      const maxShift = ptrWidth / 2 - 26;
+      const handShift = Math.max(-maxShift, Math.min(maxShift, targetX - (boxLeft + ptrWidth / 2)));
+
+      pointer.style.top = Math.round(mapRect.top + (isMobile ? 58 : 54)) + "px";
+      pointer.style.left = Math.round(boxLeft) + "px";
+      handIcon.style.left = Math.round(handShift) + "px";
+    } else if (step.position === "top-right-corner" && target) {
+      const btnRect = target.getBoundingClientRect();
+      const btnCenterX = btnRect.left + btnRect.width / 2;
+      const boxLeft = Math.max(12, Math.min(btnCenterX - ptrWidth / 2, window.innerWidth - ptrWidth - 12));
+      const maxShift = ptrWidth / 2 - 26;
+      const handShift = Math.max(-maxShift, Math.min(maxShift, btnCenterX - (boxLeft + ptrWidth / 2)));
+
+      pointer.style.top = Math.max(12, Math.round(btnRect.top - ptrHeight - 8)) + "px";
+      pointer.style.left = Math.round(boxLeft) + "px";
+      handIcon.style.left = Math.round(handShift) + "px";
+    } else if (target) {
+      const rect = target.getBoundingClientRect();
+      const targetX = rect.left + rect.width / 2;
+      const boxLeft = Math.max(12, Math.min(targetX - ptrWidth / 2, window.innerWidth - ptrWidth - 12));
+      const maxShift = ptrWidth / 2 - 26;
+      const handShift = Math.max(-maxShift, Math.min(maxShift, targetX - (boxLeft + ptrWidth / 2)));
+
+      pointer.style.top = Math.round(rect.bottom + 8) + "px";
+      pointer.style.left = Math.round(boxLeft) + "px";
+      handIcon.style.left = Math.round(handShift) + "px";
+    }
+  }
+
+  function startTutorial() {
+    const overlay = document.getElementById("tutorial-overlay");
+    if (!overlay) return;
+    currentStep = 0;
+    overlay.style.display = "block";
+    renderStep();
+  }
+
+  function nextTutorialStep() {
+    if (currentStep < tutorialSteps.length - 1) {
+      currentStep++;
+      renderStep();
+    } else {
+      endTutorial();
+    }
+  }
+
+  function endTutorial() {
+    const overlay = document.getElementById("tutorial-overlay");
+    if (overlay) overlay.style.display = "none";
+    localStorage.setItem("uit_tutorial_seen", "true");
+  }
+
+  function acceptTutorial() {
+    document.getElementById("welcome-modal").style.display = "none";
+    localStorage.setItem("uit_tutorial_seen", "true");
+    startTutorial();
+  }
+
+  function declineTutorial() {
+    document.getElementById("welcome-modal").style.display = "none";
+    localStorage.setItem("uit_tutorial_seen", "true");
+  }
+
+  window.addEventListener("resize", () => {
+    const overlay = document.getElementById("tutorial-overlay");
+    if (overlay && overlay.style.display === "block") renderStep();
+  });
+
+  /* =========================================================
+     HERO SKYLINE, RAIN, LIGHTNING & AMBIENT PARTICLES
+     ========================================================= */
+  (function initHeroSkylineEngine() {
+    const topBar = document.querySelector(".top-bar");
+    if (!topBar) return;
+
+    const skylineLayer = document.createElement("div");
+    skylineLayer.id = "hero-skyline-layer";
+    skylineLayer.innerHTML = `
+      <div id="skyline-lightning-flash"></div>
+      <canvas id="skyline-rain-canvas"></canvas>
+      <div id="superman-hero">
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <defs>
+            <radialGradient id="heroAura" cx="50%" cy="45%" r="50%">
+              <stop offset="0%" stop-color="#fff3b0" stop-opacity="0.85" />
+              <stop offset="60%" stop-color="#fbbf24" stop-opacity="0.3" />
+              <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="52" cy="48" r="44" fill="url(#heroAura)" />
+          <path class="hero-cape-flap" d="M46 25 C28 18, 12 30, 4 26 C12 40, 18 52, 28 62 C38 54, 44 45, 48 46 Z" fill="#990000" />
+          <path d="M52 12 C55.5 12, 58 14.5, 58 18 C58 20.5, 56.5 22.5, 54.5 23.5 L63 26 C66 27, 68 33, 66 43 L62 42 L61 32 L58 46 L59 76 L55 76 L52 54 L49 74 L45 74 L46 46 L43 32 L41 42 L37 41 C36 32, 38 26, 41 25 L49.5 23.5 C47.5 22.5, 46 20.5, 46 18 C46 14.5, 48.5 12, 52 12 Z" fill="#060812" />
+        </svg>
+      </div>
+      <div class="skyline-buildings" id="skyline-buildings"></div>
+    `;
+    topBar.prepend(skylineLayer);
+
+    const starsLayer = document.createElement("div");
+    starsLayer.id = "skyline-stars-layer";
+    for (let s = 0; s < 45; s++) {
+      const star = document.createElement("span");
+      star.className = "sky-star";
+      const size = (Math.random() * 2 + 1).toFixed(1);
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.top = `${(Math.random() * 92).toFixed(1)}%`;
+      star.style.left = `${(Math.random() * 99).toFixed(1)}%`;
+      star.style.setProperty("--twinkle-dur", `${(Math.random() * 3.5 + 1.8).toFixed(2)}s`);
+      star.style.setProperty("--twinkle-delay", `${(Math.random() * 4).toFixed(2)}s`);
+      starsLayer.appendChild(star);
+    }
+    skylineLayer.prepend(starsLayer);
+
+    const bldgContainer = document.getElementById("skyline-buildings");
+    const heights = [34, 48, 38, 52, 32, 44, 54, 36, 48, 34, 46, 40, 50, 32, 45, 37];
+    heights.forEach((h, idx) => {
+      const bldg = document.createElement("div");
+      bldg.className = "sky-bldg";
+      bldg.style.height = `${h}px`;
+      for (let w = 0; w < 9; w++) {
+        const win = document.createElement("div");
+        win.className = "bldg-win";
+        bldg.appendChild(win);
+      }
+      const eyes = document.createElement("div");
+      eyes.className = "rooftop-glowing-eyes";
+      eyes.innerHTML = `<span></span><span></span>`;
+      bldg.appendChild(eyes);
+
+      if (idx === 6) {
+        const batman = document.createElement("div");
+        batman.id = "batman-perched";
+        batman.innerHTML = `
+          <svg viewBox="0 0 80 80" width="100%" height="100%">
+            <path class="hero-cape-flap" d="M31 24 Q10 34 4 72 Q17 64 25 74 Q33 62 40 74 Q47 62 55 74 Q63 64 76 70 Q68 34 49 24 Z" fill="#020617"/>
+            <path d="M29 24 L51 24 L47 48 L33 48 Z" fill="#020617"/>
+            <path d="M34 23 L34 9 L37.5 15 L42.5 15 L46 9 L46 23 Q40 26 34 23 Z" fill="#020617"/>
+            <polygon points="35.5,18.5 39.2,20 36,20.5" fill="#ffffff"/>
+            <polygon points="44.5,18.5 40.8,20 44,20.5" fill="#ffffff"/>
+          </svg>
+        `;
+        bldg.appendChild(batman);
+      }
+      bldgContainer.appendChild(bldg);
+    });
+    function positionSupermanInOpenSky() {
+      const superman = document.getElementById("superman-hero");
+      const brand = document.querySelector(".top-bar .brand");
+      const searchWrap = document.querySelector(".top-bar .quick-search-wrap");
+      const controls = document.querySelector(".top-bar .user-controls");
+      if (!superman || !controls) return;
+
+      const topRect = topBar.getBoundingClientRect();
+      const ctrlRect = controls.getBoundingClientRect();
+      const heroW = superman.offsetWidth || 28;
+
+      if (window.innerWidth <= 680 && brand) {
+        // Mobile Row 1: place Superman cleanly in the open sky between brand & buttons
+        const brandRect = brand.getBoundingClientRect();
+        const gapLeft = brandRect.right - topRect.left;
+        const gapRight = ctrlRect.left - topRect.left;
+        const gapWidth = gapRight - gapLeft;
+
+        superman.style.right = "auto";
+        if (gapWidth >= heroW + 4) {
+          superman.style.left = `${gapLeft + (gapWidth - heroW) / 2}px`;
+          superman.style.top = "5px";
+        } else {
+          // Fallback on extra-narrow phones: hover cleanly above the gap edge
+          superman.style.left = `${Math.max(gapLeft - 4, gapRight - heroW)}px`;
+          superman.style.top = "2px";
+        }
+      } else if (searchWrap) {
+        // Desktop / Laptop: hover in open sky just to the left of the Sun/controls
+        const searchRect = searchWrap.getBoundingClientRect();
+        const minLeft = (searchRect.right - topRect.left) + 10;
+        const idealLeft = (ctrlRect.left - topRect.left) - heroW - 14;
+        superman.style.right = "auto";
+        superman.style.left = `${Math.max(minLeft, idealLeft)}px`;
+        superman.style.top = "10px";
+      }
+    }
+
+    window.positionSupermanInOpenSky = positionSupermanInOpenSky;
+    window.addEventListener("resize", positionSupermanInOpenSky);
+    setTimeout(positionSupermanInOpenSky, 100);
+
+    function applyRandomMoonPhase() {
+      const shadow = document.getElementById("moon-phase-shadow");
+      if (!shadow) return;
+      const phases = [
+        "none",
+        "inset -8px 0px 0px 0px rgba(4, 8, 20, 0.92)",
+        "inset -15px 0px 0px 0px rgba(4, 8, 20, 0.95)",
+        "inset -21px 0px 0px 0px rgba(4, 8, 20, 0.96)",
+        "inset 15px 0px 0px 0px rgba(4, 8, 20, 0.95)",
+        "inset 8px 0px 0px 0px rgba(4, 8, 20, 0.92)"
+      ];
+      shadow.style.boxShadow = phases[Math.floor(Math.random() * phases.length)];
+    }
+
+    function randomizeNightLights() {
+      document.querySelectorAll(".sky-bldg").forEach((b) => {
+        const buildingHasPower = Math.random() > 0.25;
+        b.querySelectorAll(".bldg-win").forEach((win) => {
+          win.classList.toggle("lit", buildingHasPower && Math.random() > 0.45);
+        });
+      });
+      const allEyes = document.querySelectorAll(".rooftop-glowing-eyes");
+      allEyes.forEach((e) => e.classList.remove("active"));
+      if (allEyes.length > 0) {
+        allEyes[Math.floor(Math.random() * allEyes.length)].classList.add("active");
+      }
+    }
+
+    let lightningTimer = null;
+    function scheduleNextLightning() {
+      clearTimeout(lightningTimer);
+      if (!document.body.classList.contains("dark-map-mode")) return;
+      const delay = Math.floor(Math.random() * (60000 - 15000 + 1)) + 15000;
+      lightningTimer = setTimeout(() => {
+        if (!document.body.classList.contains("dark-map-mode")) return;
+        const flash = document.getElementById("skyline-lightning-flash");
+        const batman = document.getElementById("batman-perched");
+        if (flash && batman) {
+          flash.classList.remove("strike");
+          batman.classList.remove("visible");
+          void flash.offsetWidth;
+          flash.classList.add("strike");
+          batman.classList.add("visible");
+        }
+        scheduleNextLightning();
+      }, delay);
+    }
+
+    const rainCanvas = document.getElementById("skyline-rain-canvas");
+    const rCtx = rainCanvas.getContext("2d");
+    let isRaining = false;
+    let drops = [];
+
+    function resizeRain() {
+      rainCanvas.width = topBar.offsetWidth;
+      rainCanvas.height = topBar.offsetHeight;
+    }
+    window.addEventListener("resize", resizeRain);
+    resizeRain();
+
+    function startHeaderRain() {
+      if (isRaining) return;
+      isRaining = true;
+      document.body.classList.add("sky-raining");
+      resizeRain();
+      drops = Array.from({ length: 65 }, () => ({
+        x: Math.random() * rainCanvas.width,
+        y: Math.random() * rainCanvas.height,
+        len: Math.random() * 10 + 7,
+        speed: Math.random() * 4 + 5
+      }));
+      renderRain();
+    }
+
+    function stopHeaderRain() {
+      isRaining = false;
+      document.body.classList.remove("sky-raining");
+      rCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+    }
+
+    function renderRain() {
+      if (!isRaining) return;
+      rCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+      rCtx.strokeStyle = "rgba(186, 230, 253, 0.55)";
+      rCtx.lineWidth = 1.2;
+      rCtx.beginPath();
+      for (const d of drops) {
+        rCtx.moveTo(d.x, d.y);
+        rCtx.lineTo(d.x - 2, d.y + d.len);
+        d.x -= 0.8;
+        d.y += d.speed;
+        if (d.y > rainCanvas.height) {
+          d.y = -10;
+          d.x = Math.random() * rainCanvas.width;
+        }
+      }
+      rCtx.stroke();
+      requestAnimationFrame(renderRain);
+    }
+
+    window.handleCelestialClick = function () {
+      const isNight = document.body.classList.contains("dark-map-mode");
+      if (!isNight) {
+        applyRandomMoonPhase();
+        randomizeNightLights();
+        document.body.classList.add("dark-map-mode");
+        localStorage.setItem("uit_map_dark_mode", "true");
+        scheduleNextLightning();
+      } else if (isNight && !isRaining) {
+        startHeaderRain();
+      } else {
+        stopHeaderRain();
+        clearTimeout(lightningTimer);
+        document.body.classList.remove("dark-map-mode");
+        localStorage.setItem("uit_map_dark_mode", "false");
+      }
+    };
+
+    if (localStorage.getItem("uit_map_dark_mode") === "true") {
+      applyRandomMoonPhase();
+      randomizeNightLights();
+      document.body.classList.add("dark-map-mode");
+      scheduleNextLightning();
+    }
+  })();
+
+  (function initAmbientParticles() {
+    const canvas = document.getElementById("ambient-particles-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const particleCount = width < 600 ? 18 : 35;
+    const particles = Array.from({ length: particleCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 2 + 0.8,
+      dx: (Math.random() - 0.5) * 0.35,
+      dy: (Math.random() - 0.5) * 0.35,
+      alpha: Math.random() * 0.45 + 0.15
+    }));
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, width, height);
+      for (const p of particles) {
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+  })();
+
+  /* =========================================================
+     3D NAIL INTERACTION
+     ========================================================= */
+  (function initNailEasterEgg() {
+    const nailAnchor = document.getElementById("settings-nail");
+    const nailHead = document.getElementById("nail-head");
+    let nailClicks = 0;
+    let fallThreshold = Math.floor(Math.random() * 9) + 12;
+    let hasFallen = false;
+
+    function resetNail() {
+      nailClicks = 0;
+      hasFallen = false;
+      fallThreshold = Math.floor(Math.random() * 9) + 12;
+      if (nailHead) {
+        nailHead.classList.remove("nail-fallen", "nail-shaking");
+        void nailHead.offsetWidth;
+      }
+    }
+
+    function playMetallicTun(pitchMultiplier = 1) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [520 * pitchMultiplier, 1180 * pitchMultiplier].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.45);
+        gain.gain.setValueAtTime(idx === 0 ? 0.35 : 0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      });
+    }
+
+    if (nailAnchor && nailHead) {
+      nailAnchor.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (hasFallen) return;
+        nailClicks++;
+        if (nailClicks >= fallThreshold) {
+          hasFallen = true;
+          playMetallicTun(0.65);
+          nailHead.classList.remove("nail-shaking");
+          nailHead.classList.add("nail-fallen");
+        } else {
+          playMetallicTun(1 + nailClicks * 0.03);
+          nailHead.classList.remove("nail-shaking");
+          void nailHead.offsetWidth;
+          nailHead.classList.add("nail-shaking");
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#settings-btn")) resetNail();
+    });
+  })();
+
+  /* =========================================================
+     ROOM ICON & FLOOR BADGES FOR DROPDOWN ITEMS
+     ========================================================= */
+  (function initSearchBadges() {
+    function getCategoryIcon(text, category = "") {
+      const combined = (text + " " + category).toLowerCase();
+      if (combined.includes("washroom") || combined.includes("toilet") || combined.includes("restroom")) return "🚻";
+      if (combined.includes("medical") || combined.includes("opd") || combined.includes("clinic")) return "🏥";
+      if (combined.includes("lab") || combined.includes("workshop") || combined.includes("chemistry") || combined.includes("electronics")) return "🔬";
+      if (combined.includes("hod") || combined.includes("dean") || combined.includes("office") || combined.includes("ceo") || combined.includes("principal")) return "🏛️";
+      if (combined.includes("library") || combined.includes("hall")) return "📚";
+      if (combined.includes("cafe") || combined.includes("gate") || combined.includes("parking")) return "📍";
+      if (combined.includes("faculty") || combined.includes("cabin") || combined.includes("dr.") || combined.includes("mr.") || combined.includes("ms.")) return "👨‍🏫";
+      return "🏫";
+    }
+
+    function getFloorInfo(text, floorProp = "") {
+      const raw = (floorProp + " " + text).toLowerCase();
+      if (raw.includes("ground") || raw.includes("0th") || /\bg[-\s]?\d/.test(raw) || raw.includes("floor 0")) {
+        return { label: "Ground Floor", cls: "floor-ground" };
+      }
+      if (raw.includes("1st") || raw.includes("first") || /\bf[-\s]?\d/.test(raw) || raw.includes("floor 1") || /\b[abc]-?1\d{2}\b/.test(raw)) {
+        return { label: "1st Floor", cls: "floor-first" };
+      }
+      if (raw.includes("2nd") || raw.includes("second") || /\bs[-\s]?\d/.test(raw) || raw.includes("floor 2") || /\b[abc]-?2\d{2}\b/.test(raw)) {
+        return { label: "2nd Floor", cls: "floor-second" };
+      }
+      if (raw.includes("3rd") || raw.includes("third") || /\bt[-\s]?\d/.test(raw) || raw.includes("floor 3") || /\b[abc]-?3\d{2}\b/.test(raw)) {
+        return { label: "3rd Floor", cls: "floor-third" };
+      }
+      return null;
+    }
+
+    function enhanceRow(el) {
+      if (!el || el.dataset.badged === "true" || el.classList.contains("dropdown-header")) return;
+      const text = (el.textContent || "").trim();
+      if (!text || text.length > 120) return;
+
+      const dirEntry = CAMPUS_DIRECTORY.find((entry) => {
+        const n = (entry.name || "").toLowerCase();
+        return n && (text.toLowerCase().includes(n) || n.includes(text.toLowerCase()));
+      }) || null;
+
+      const floorVal = dirEntry ? (dirEntry.bio || dirEntry.role || "") : "";
+      const catVal = dirEntry ? (dirEntry.cat || "") : "";
+      const icon = getCategoryIcon(text, catVal);
+      const floor = getFloorInfo(text, floorVal);
+
+      el.dataset.badged = "true";
+      const iconSpan = document.createElement("span");
+      iconSpan.className = "room-cat-icon";
+      iconSpan.textContent = icon;
+      el.prepend(iconSpan);
+
+      if (floor) {
+        const wrap = document.createElement("span");
+        wrap.className = "room-badge-wrap";
+        const pill = document.createElement("span");
+        pill.className = "floor-pill " + floor.cls;
+        pill.textContent = floor.label;
+        wrap.appendChild(pill);
+        el.appendChild(wrap);
+      }
+    }
+
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll("#search-dropdown .search-item").forEach(enhanceRow);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  })();
+
+  /* =========================================================
+     HEADER/MAP ALIGNMENT & STARTUP INITIALIZATION
+     ========================================================= */
+  function alignMapBelowHeader() {
+    const slider = document.getElementById("chip-slider-wrapper");
+    const mapEl = document.getElementById("map-frame");
+    if (slider && mapEl) {
+      const headerBottom = Math.ceil(slider.getBoundingClientRect().bottom);
+      mapEl.style.top = headerBottom + "px";
+      mapEl.style.height = `calc(100vh - ${headerBottom}px)`;
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadDirectory();
+    updateTopRoleUI();
+    applyMaintenanceUI(currentMaintState);
+    startLiveCloudModerationSync();
+    checkActiveBanLockout();
+    alignMapBelowHeader();
+
+    const nickInput = document.getElementById("custom-nickname-input");
+    const nickCounter = document.getElementById("nick-char-count");
+    if (nickInput && nickCounter) {
+      nickInput.addEventListener("input", () => {
+        nickCounter.textContent = `${nickInput.value.length} / 100`;
+      });
+    }
+
+    const chipBar = document.querySelector(".chip-bar");
+    if (chipBar) {
+      chipBar.addEventListener("wheel", (e) => {
+        const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (delta !== 0) {
+          e.preventDefault();
+          chipBar.scrollLeft += delta;
+        }
+      }, { passive: false });
+    }
+
+    // Handle ?room=... shared URL
+    const params = new URLSearchParams(window.location.search);
+    const sharedRoom = params.get("room");
+    if (sharedRoom) {
+      setTimeout(() => {
+        topSearch.value = sharedRoom;
+        if (searchClearBtn) searchClearBtn.style.display = "block";
+        focusLocationOnMap(sharedRoom);
+      }, 600);
+    } else if (!localStorage.getItem("uit_tutorial_seen")) {
+      setTimeout(() => {
+        document.getElementById("welcome-modal").style.display = "flex";
+      }, 900);
+    }
+  });
+
+  window.addEventListener("load", alignMapBelowHeader);
+  window.addEventListener("resize", alignMapBelowHeader);
+  setTimeout(alignMapBelowHeader, 350);
+
+  // Keyboard shortcuts: '/' or 'Ctrl + K' to focus search, 'Esc' to blur/close dropdown
+  document.addEventListener("keydown", (e) => {
+    const isTyping = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+    if ((e.key === "/" && !isTyping) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+      e.preventDefault();
+      topSearch.focus();
+      topSearch.select();
+    } else if (e.key === "Escape") {
+      dropdown.style.display = "none";
+      if (document.activeElement === topSearch) topSearch.blur();
+    }
+  });
+
+  // Periodic local check for ban expiration (does NOT write to Firestore unless a ban actually expired)
+  setInterval(checkActiveBanLockout, 10000);
+</script>
+</body>
+</html>
+
