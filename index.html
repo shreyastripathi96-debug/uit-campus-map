@@ -5,20 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UIT Prayagraj - Indoor Campus Map & AI Guide</title>
 
-  <!-- EmailJS SDK -->
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
-  <script type="text/javascript">
-    (function(){
-      if (typeof emailjs !== "undefined") {
-        emailjs.init({ publicKey: "mUGPFPg6TheLibyZW" });
-      }
-    })();
-  </script>
+  <!-- Start connecting to Mappedin immediately -->
+  <link rel="preconnect" href="https://app.mappedin.com" crossorigin />
+  <link rel="dns-prefetch" href="https://app.mappedin.com" />
+<link rel="preconnect" href="https://cdn.mappedin.com" crossorigin />
+  <link rel="preconnect" href="https://api-gateway.mappedin.com" crossorigin />
+  <link rel="preconnect" href="https://tiles-cdn.mappedin.com" crossorigin />
 
-  <!-- Firebase Compat SDKs (Required for Live Cloud Sync across all devices) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <!-- Non-blocking (defer) SDKs so the map starts loading first -->
+  <script defer type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
@@ -315,7 +313,7 @@
     /* =========================================================
        MAP IFRAME & OVERLAY BANNERS
        ========================================================= */
-    #map-frame {
+    .campus-map-frame {
       position: fixed;
       top: 124px;
       left: 0;
@@ -323,43 +321,20 @@
       height: calc(100vh - 124px);
       border: none;
       z-index: 1;
+      opacity: 1;
+      transition: opacity 0.28s ease;
+    }
+    .campus-map-frame.map-buffer-hidden {
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
     }
 
     iframe[src*="mappedin"] {
-      transition: filter 2.5s ease 0.5s;
+      transition: opacity 0.28s ease, filter 2.5s ease 0.5s;
     }
     body.dark-map-mode iframe[src*="mappedin"] {
       filter: invert(91%) hue-rotate(180deg) brightness(92%) contrast(92%);
-    }
-
-    #nav-banner {
-      position: fixed;
-      top: 135px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0284c7;
-      color: #fff;
-      padding: 8px 18px;
-      border-radius: 24px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 945;
-      display: none;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-      align-items: center;
-      gap: 10px;
-      max-width: 92vw;
-    }
-    #nav-banner button {
-      background: rgba(0, 0, 0, 0.25);
-      border: none;
-      color: #fff;
-      border-radius: 50%;
-      width: 20px;
-      height: 20px;
-      cursor: pointer;
-      font-size: 12px;
-      flex-shrink: 0;
     }
 
     /* =========================================================
@@ -569,49 +544,65 @@
       box-shadow: 0 0 5px rgba(253, 224, 71, 0.85);
     }
 
-    .rooftop-glowing-eyes {
+      #batman-perched {
       position: absolute;
-      top: -6px;
+      bottom: calc(100% - 2px);
       left: 50%;
       transform: translateX(-50%);
-      display: flex;
-      gap: 3px;
-      opacity: 0;
-      transition: opacity 0.8s ease;
-    }
-    body.dark-map-mode .rooftop-glowing-eyes.active {
-      opacity: 1;
-      animation: eyesBlink 4.5s infinite;
-    }
-    .rooftop-glowing-eyes span {
-      width: 6px;
-      height: 2px;
-      background: #ffffff;
-      clip-path: polygon(0 0, 100% 45%, 85% 100%, 10% 80%);
-      filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 7px #38bdf8);
-    }
-    .rooftop-glowing-eyes span:last-child {
-      clip-path: polygon(0 45%, 100% 0, 90% 80%, 15% 100%);
-    }
-    @keyframes eyesBlink {
-      0%, 92%, 100% { transform: translateX(-50%) scaleY(1); }
-      95% { transform: translateX(-50%) scaleY(0.1); }
-    }
-
-    #batman-perched {
-      position: absolute;
-      bottom: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 52px;
-      height: 54px;
+      width: 34px;
+      height: 32px;
       opacity: 0;
       pointer-events: none;
       z-index: 6;
-      filter: drop-shadow(0 -2px 8px rgba(224, 242, 254, 0.95)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+      transition: opacity 0.4s ease;
+    }
+    body.dark-map-mode #batman-perched,
+    #batman-perched.visible {
+      opacity: 1;
+    }
+    #batman-perched .batman-body-parts {
+      opacity: 0;
     }
     #batman-perched.visible {
+      filter: drop-shadow(0 -2px 8px rgba(224, 242, 254, 0.95)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+    }
+    #batman-perched.visible .batman-body-parts {
       animation: batmanLightningReveal 1s ease-out forwards;
+    }
+
+    /* Eyes stay closed until dark mode finishes darkening (~2.2s), then open & blink */
+    #batman-perched .batman-eyes-opener {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scaleY(0.05);
+      transition: opacity 0.25s ease;
+    }
+    body.dark-map-mode #batman-perched .batman-eyes-opener {
+      animation: batmanEyesOpen 0.7s ease-out 2.2s forwards;
+    }
+    #batman-perched.visible .batman-eyes-opener {
+      opacity: 1;
+      transform: scaleY(1);
+      animation: none;
+    }
+    #batman-perched .batman-glow-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 8px #38bdf8) drop-shadow(0 0 12px #7dd3fc);
+    }
+    body.dark-map-mode #batman-perched .batman-glow-eyes {
+      animation: batmanEyesBlink 4.5s ease-in-out 3.2s infinite;
+    }
+
+    @keyframes batmanEyesOpen {
+      0% { opacity: 0; transform: scaleY(0.05); }
+      30% { opacity: 1; transform: scaleY(0.2); }
+      100% { opacity: 1; transform: scaleY(1); }
+    }
+    @keyframes batmanEyesBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
     }
     @keyframes batmanLightningReveal {
       0% { opacity: 0; }
@@ -620,12 +611,312 @@
       100% { opacity: 0; }
     }
 
+    #instant-lightning-btn {
+      display: none;
+      position: fixed;
+      top: 322px;
+      left: 16px;
+      z-index: 940;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #38bdf8;
+      color: #facc15;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease, top 0.2s ease;
+    }
+    #instant-lightning-btn:hover {
+      background: #1e293b;
+      transform: scale(1.08);
+    }
+    #instant-lightning-btn:active {
+      transform: scale(0.94);
+    }
+
     #movie-shadow-curtain {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 4;
       overflow: hidden;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 5 Darkness Levels (Level 5 matches exact current darkness) */
+    body.dark-map-mode[data-dark-level="1"] #movie-shadow-curtain { opacity: 0.10; }
+    body.dark-map-mode[data-dark-level="2"] #movie-shadow-curtain { opacity: 0.32; }
+    body.dark-map-mode[data-dark-level="3"] #movie-shadow-curtain { opacity: 0.55; }
+    body.dark-map-mode[data-dark-level="4"] #movie-shadow-curtain { opacity: 0.78; }
+    body.dark-map-mode[data-dark-level="5"] #movie-shadow-curtain { opacity: 1; }
+
+    body.dark-map-mode[data-dark-level="1"] .top-bar { background: linear-gradient(180deg, #10264d 0%, #1d3e75 100%); }
+    body.dark-map-mode[data-dark-level="2"] .top-bar { background: linear-gradient(180deg, #0c1b3a 0%, #162e59 100%); }
+    body.dark-map-mode[data-dark-level="3"] .top-bar { background: linear-gradient(180deg, #08132b 0%, #112345 100%); }
+    body.dark-map-mode[data-dark-level="4"] .top-bar { background: linear-gradient(180deg, #060d1f 0%, #0d1936 100%); }
+    body.dark-map-mode[data-dark-level="5"] .top-bar { background: linear-gradient(180deg, #040814 0%, #0b132b 100%); }
+
+    body.dark-map-mode[data-dark-level="1"] iframe[src*="mappedin"] { filter: invert(91%) hue-rotate(180deg) brightness(142%) contrast(86%); }
+    body.dark-map-mode[data-dark-level="2"] iframe[src*="mappedin"] { filter: invert(91%) hue-rotate(180deg) brightness(128%) contrast(88%); }
+    body.dark-map-mode[data-dark-level="3"] iframe[src*="mappedin"] { filter: invert(91%) hue-rotate(180deg) brightness(115%) contrast(90%); }
+    body.dark-map-mode[data-dark-level="4"] iframe[src*="mappedin"] { filter: invert(91%) hue-rotate(180deg) brightness(103%) contrast(91%); }
+    body.dark-map-mode[data-dark-level="5"] iframe[src*="mappedin"] { filter: invert(91%) hue-rotate(180deg) brightness(92%) contrast(92%); }
+
+    body.dark-map-mode[data-dark-level="1"] #skyline-stars-layer { opacity: 0.25; }
+    body.dark-map-mode[data-dark-level="2"] #skyline-stars-layer { opacity: 0.45; }
+    body.dark-map-mode[data-dark-level="3"] #skyline-stars-layer { opacity: 0.65; }
+    body.dark-map-mode[data-dark-level="4"] #skyline-stars-layer { opacity: 0.85; }
+    body.dark-map-mode[data-dark-level="5"] #skyline-stars-layer { opacity: 1; }
+
+    /* Cool smooth animation when changing level while Dark Mode is already active */
+    body.dark-level-shifting iframe[src*="mappedin"] {
+      transition: opacity 0.28s ease, filter 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark-level-shifting .top-bar {
+      transition: background 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark-level-shifting .shadow-wave.front-lead {
+      animation: darkLevelRipple 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes darkLevelRipple {
+      0% { transform: translateX(6%); opacity: 0.6; }
+      50% { transform: translateX(-2%); opacity: 1; }
+      100% { transform: translateX(0%); opacity: 1; }
+    }
+
+    /* =========================================================
+       SETTINGS DARKNESS SLIDER & SUN-TO-NO-MOON WIDGET
+       ========================================================= */
+    .darkness-setting-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .darkness-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .darkness-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #38bdf8;
+    }
+    .darkness-level-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      transition: transform 0.25s ease, background 0.35s ease;
+    }
+    .darkness-level-pill.bump {
+      transform: scale(1.08);
+    }
+    .darkness-control-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Left-side Celestial Preview (Sun -> Noon -> Full Moon -> Crescent -> No Moon) */
+    .celestial-preview-circle {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 100%);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 189, 248, 0.2);
+      transition: background 0.65s ease, box-shadow 0.65s ease, border-color 0.65s ease;
+    }
+    .celestial-preview-circle[data-level="1"] {
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 100%);
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+    }
+    .celestial-preview-circle[data-level="2"] {
+      background: linear-gradient(180deg, #0f1f45 0%, #1e3a8a 100%);
+      border-color: rgba(186, 230, 253, 0.6);
+    }
+    .celestial-preview-circle[data-level="3"] {
+      background: linear-gradient(180deg, #09132c 0%, #132347 100%);
+    }
+    .celestial-preview-circle[data-level="4"] {
+      background: linear-gradient(180deg, #050b1c 0%, #0b1530 100%);
+    }
+    .celestial-preview-circle[data-level="5"] {
+      background: linear-gradient(180deg, #02040a 0%, #060b18 100%);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Sun at Noon on Level 1, sets on Level 2+ */
+    .preview-sun-orb {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef9c3, #facc15 65%, #ea580c);
+      box-shadow: 0 0 14px #fde047, 0 0 24px rgba(250, 204, 21, 0.85);
+      transform: translate(-50%, -82%) scale(1);
+      opacity: 1;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+    .celestial-preview-circle:not([data-level="1"]) .preview-sun-orb {
+      transform: translate(-50%, 115%) scale(0.45);
+      opacity: 0;
+    }
+
+    /* Moon (Small Full Moon -> Half -> Crescent -> No Moon) */
+    .preview-moon-orb {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #e2e8f0 75%, #94a3b8);
+      box-shadow: 0 0 10px rgba(248, 250, 252, 0.85);
+      transform: translate(-50%, 120%) scale(0.5);
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease, box-shadow 0.65s ease;
+    }
+    .celestial-preview-circle:not([data-level="1"]) .preview-moon-orb {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+    .celestial-preview-circle[data-level="5"] .preview-moon-orb {
+      box-shadow: 0 0 3px rgba(148, 163, 184, 0.28);
+    }
+
+    .preview-moon-mask {
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      background: #040814;
+      transform: translateX(110%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .celestial-preview-circle[data-level="2"] .preview-moon-mask { transform: translateX(110%); }
+    .celestial-preview-circle[data-level="3"] .preview-moon-mask { transform: translateX(46%); }
+    .celestial-preview-circle[data-level="4"] .preview-moon-mask { transform: translateX(18%); }
+    .celestial-preview-circle[data-level="5"] .preview-moon-mask { transform: translateX(0%); }
+
+    /* Animated Slider Track & Ticks */
+    .darkness-slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #darkness-level-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(
+        90deg,
+        #38bdf8 0%,
+        #38bdf8 var(--slider-pct, 100%),
+        #334155 var(--slider-pct, 100%),
+        #334155 100%
+      );
+      transition: filter 0.25s ease;
+    }
+    #darkness-level-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+      cursor: grab;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    #darkness-level-slider::-webkit-slider-thumb:hover,
+    #darkness-level-slider:active::-webkit-slider-thumb {
+      transform: scale(1.22);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 1);
+    }
+    #darkness-level-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+      cursor: grab;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .darkness-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .darkness-tick-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+    .darkness-tick-btn.active {
+      color: #38bdf8;
+      transform: scale(1.18);
+    }
+    .darkness-control-row {
+      gap: 10px;
+    }
+    .darkness-slider-wrap {
+      min-width: 0;
+    }
+    .settings-dark-toggle-btn {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 20px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .settings-dark-toggle-btn:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .settings-dark-toggle-btn.is-on {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
     }
     .shadow-wave {
       position: absolute;
@@ -1634,7 +1925,7 @@
       .top-bar {
         flex-wrap: wrap;
         padding: 6px 10px;
-        gap: 6px 4px;
+        gap: 14px 4px;
         min-height: auto;
       }
       .brand {
@@ -1751,11 +2042,909 @@
         grid-template-columns: repeat(2, 1fr);
       }
       #auth-modal.modal-overlay { padding: 10px; }
-   #auth-modal .modal-card { padding: 16px 14px; max-height: 92dvh; }
-   #profile-wrap { padding: 12px !important; box-sizing: border-box; }
-   .nickname-field { font-size: 16px; }
-   .role-switch-grid { grid-template-columns: repeat(2, 1fr); }
+   #batman-perched {
+        width: 28px;
+        height: 26px;
+      }
+      #instant-lightning-btn {
+        left: 10px;
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+      }
     }
+    .group-manager-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .group-manager-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+    .group-create-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .group-create-row input {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .group-emoji-input {
+      width: 58px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .group-name-input {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+    .group-add-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .group-add-btn:hover { background: #0369a1; }
+    .manage-groups-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .manage-group-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 4px 8px 4px 10px;
+      font-size: 11.5px;
+      color: #e2e8f0;
+    }
+    .manage-group-del {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 17px;
+      height: 17px;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .manage-group-del:hover { background: #b91c1c; }
+/* Put all modals above the top bar, flying heroes, and moving ticker so they hide & blur behind */
+    .modal-overlay,
+    #settings-modal,
+    #auth-modal,
+    #manage-modal {
+      z-index: 5000 !important;
+    }
+    #edit-loc-modal,
+    #feedbackModal {
+      z-index: 5100 !important;
+    }
+#map-loader {
+      position: fixed;
+      top: 124px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 75%);
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 0.45s ease;
+    }
+    #map-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .map-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3.5px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: mapSpin 0.8s linear infinite;
+    }
+    @keyframes mapSpin {
+      to { transform: rotate(360deg); }
+    }
+/* =========================================================
+       ROOM SEARCHING RADAR HUD & SUBTLE SCAN SWEEP
+       ========================================================= */
+    #map-scan-fx {
+      position: fixed;
+      top: 124px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      transition: opacity 0.25s ease;
+    }
+    #map-scan-fx.active {
+      opacity: 1;
+    }
+    .scan-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -35%;
+      width: 35%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(56, 189, 248, 0.06) 45%,
+        rgba(56, 189, 248, 0.22) 95%,
+        rgba(125, 211, 252, 0.45) 100%
+      );
+      border-right: 1.5px solid rgba(56, 189, 248, 0.5);
+    }
+    #map-scan-fx.active .scan-beam {
+      animation: radarSweepAcross 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes radarSweepAcross {
+      0% { left: -35%; }
+      100% { left: 105%; }
+    }
+
+    #room-search-hud {
+      position: fixed;
+      top: 136px;
+      left: 50%;
+      transform: translate(-50%, -12px) scale(0.95);
+      z-index: 945;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      max-width: calc(100vw - 24px);
+      padding: 9px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.2);
+      color: #f8fafc;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+    }
+    #room-search-hud.active {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+    #room-search-hud.found {
+      border-color: rgba(34, 197, 94, 0.75);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(34, 197, 94, 0.28);
+    }
+
+    .hud-radar-icon {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.75) 0deg, rgba(56, 189, 248, 0.05) 95deg, transparent 120deg);
+      animation: mapSpin 1s linear infinite;
+    }
+    .hud-radar-icon::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+    #room-search-hud.found .hud-radar-icon {
+      animation: none;
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+    }
+    #room-search-hud.found .hud-radar-icon::after {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .hud-text-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    #hud-status-text {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72vw;
+    }
+    .hud-progress-track {
+      width: 100%;
+      min-width: 150px;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hud-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+    }
+    #room-search-hud.active .hud-progress-bar {
+      animation: hudScanProgress 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #room-search-hud.found .hud-progress-bar {
+      animation: none;
+      width: 100%;
+      background: #22c55e;
+    }
+    @keyframes hudScanProgress {
+      0% { width: 8%; }
+      50% { width: 62%; }
+      100% { width: 92%; }
+    }
+/* /* =========================================================
+   CORNER STAIRS / ELEVATOR REMINDER TEXT
+   ========================================================= */
+#stair-guide-callout {
+  display: none;
+  position: fixed;
+  top: 136px;
+  right: 16px;
+  z-index: 944;
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #facc15;
+  border: 1px solid rgba(254, 240, 138, 0.6);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: right;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  max-width: 260px;
+}
+
+#stair-guide-callout.visible {
+  display: block;
+}
+
+#stair-guide-callout:hover {
+  border-color: #fef08a;
+  background: rgba(15, 23, 42, 0.96);
+}
+
+@media (max-width: 680px) {
+  #stair-guide-callout {
+    right: 10px;
+    font-size: 11px;
+    padding: 6px 10px;
+    max-width: 175px;
+  }
+}
+
+.stair-callout-pill {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid #fef08a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 12px rgba(251, 191, 36, 0.55);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.stair-callout-sub {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fef9c3;
+  margin-top: 1px;
+}
+
+.stair-callout-arrow {
+  font-size: 26px;
+  line-height: 1;
+  color: #facc15;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+}
+
+@keyframes stairCalloutJump {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-10px); }
+}
+/* =========================================================
+   10-SECOND IDLE FULL-SCREEN FROST & WINTER DIORAMA
+   ========================================================= */
+#idle-frost-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  overflow: hidden;
+}
+
+#idle-frost-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#idle-frost-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.frost-wake-hint {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(186, 230, 253, 0.55);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+/* =========================================================
+   AI THINKING BUBBLE — ANIMATED RGB GLOW & WAVE DOTS
+   ========================================================= */
+@property --rgb-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.msg.msg-thinking {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#1e293b, #1e293b) padding-box,
+    conic-gradient(
+      from var(--rgb-angle),
+      #38bdf8,
+      #818cf8,
+      #c084fc,
+      #f472b6,
+      #fb923c,
+      #facc15,
+      #4ade80,
+      #38bdf8
+    ) border-box;
+  animation: smoothOpen05 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards, rgbBorderSpin 2.4s linear infinite;
+}
+
+.msg.msg-thinking::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 16px;
+  background: conic-gradient(
+    from var(--rgb-angle),
+    #38bdf8,
+    #818cf8,
+    #c084fc,
+    #f472b6,
+    #fb923c,
+    #facc15,
+    #4ade80,
+    #38bdf8
+  );
+  filter: blur(8px);
+  opacity: 0.55;
+  z-index: -1;
+  pointer-events: none;
+  animation: rgbBorderSpin 2.4s linear infinite, rgbGlowPulse 1.8s ease-in-out infinite;
+}
+
+.thinking-spark {
+  display: inline-block;
+  font-size: 14px;
+  animation: sparkSpinPulse 1.8s ease-in-out infinite;
+}
+
+.thinking-label {
+  font-weight: 700;
+  font-size: 13.5px;
+  background: linear-gradient(90deg, #7dd3fc, #c4b5fd, #f9a8d4, #fde047, #7dd3fc);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: thinkingTextShimmer 2.2s linear infinite;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 1px;
+}
+
+.thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 6px currentColor;
+  animation: thinkingDotBounce 1.1s ease-in-out infinite;
+}
+.thinking-dots span:nth-child(2) {
+  background: #c084fc;
+  color: #c084fc;
+  animation-delay: 0.16s;
+}
+.thinking-dots span:nth-child(3) {
+  background: #f472b6;
+  color: #f472b6;
+  animation-delay: 0.32s;
+}
+
+@keyframes rgbBorderSpin {
+  to { --rgb-angle: 360deg; }
+}
+
+@keyframes rgbGlowPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.99); }
+  50% { opacity: 0.78; transform: scale(1.02); }
+}
+
+@keyframes thinkingTextShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 250% 50%; }
+}
+
+@keyframes sparkSpinPulse {
+  0%, 100% { transform: scale(0.9) rotate(0deg); }
+  50% { transform: scale(1.22) rotate(18deg); }
+}
+
+@keyframes thinkingDotBounce {
+  0%, 80%, 100% { transform: translateY(0) scale(0.85); opacity: 0.55; }
+  40% { transform: translateY(-5px) scale(1.15); opacity: 1; }
+}
+/* =========================================================
+   3D WHITE & BLACK AI ROBOT (INSIDE CHAT + IDLE PEEK/SIT)
+   ========================================================= */
+#ai-chat-box {
+  height: 500px;
+}
+
+#ai-robot-stage {
+  position: relative;
+  flex-shrink: 0;
+  height: 92px;
+  background: radial-gradient(ellipse at 50% 78%, rgba(56, 189, 248, 0.16), rgba(15, 23, 42, 0.92) 72%);
+  border-bottom: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  z-index: 2;
+}
+
+#ai-robot-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#ai-robot-btn:active {
+  transform: scale(0.95);
+}
+
+/* Status bubbles above robot head (??? / 😠) */
+.robo-overhead {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(18px) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  font-weight: 900;
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 5;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.robo-overhead-think {
+  color: #38bdf8;
+  font-size: 16px;
+  letter-spacing: 1px;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.9), 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.robo-overhead-angry {
+  font-size: 20px;
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
+}
+
+.robo-overhead-laugh {
+  font-size: 13px;
+  color: #f9a8d4;
+  text-shadow: 0 0 8px rgba(244, 114, 182, 0.85);
+}
+
+#ai-robot-stage.robo-state-thinking .robo-overhead-think {
+  opacity: 1;
+  transform: translateX(20px) scale(1);
+  animation: roboThinkFloat 1.2s ease-in-out infinite;
+}
+
+#ai-robot-stage.robo-state-angry .robo-overhead-angry {
+  opacity: 1;
+  transform: translateX(18px) scale(1.1);
+  animation: roboAngryBounce 0.35s ease-in-out infinite;
+}
+
+#ai-robot-stage.robo-state-laugh .robo-overhead-laugh {
+  opacity: 1;
+  transform: translateX(20px) scale(1);
+  animation: roboThinkFloat 0.55s ease-in-out infinite;
+}
+
+/* Shared robot parts & smooth transitions */
+.robo-body-float {
+  animation: roboHover 2.8s ease-in-out infinite;
+  transition: transform 0.3s ease;
+}
+.robo-head-group {
+  transform-origin: 90px 104px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.robo-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: roboShadowPulse 2.8s ease-in-out infinite;
+}
+.robo-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: roboBlink 4.4s ease-in-out infinite;
+  transition: opacity 0.2s ease, fill 0.25s ease;
+}
+.robo-eye-laugh {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.robo-cheek {
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  filter: blur(1.2px);
+}
+.robo-angry-brows {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.robo-mouth-normal { opacity: 0.9; transition: opacity 0.2s ease; }
+.robo-mouth-laugh, .robo-mouth-angry { opacity: 0; transition: opacity 0.2s ease; }
+
+.robo-arm-left {
+  transform-origin: 0px 0px;
+  transform: rotate(12deg);
+  animation: roboArmIdleL 2.8s ease-in-out infinite;
+  transition: transform 0.35s ease;
+}
+.robo-arm-right {
+  transform-origin: 0px 0px;
+  transform: rotate(-12deg);
+  animation: roboArmIdleR 2.8s ease-in-out infinite;
+  transition: transform 0.35s ease;
+}
+.robo-leg-left {
+  transform-origin: 0px 0px;
+  animation: roboLegL 2.8s ease-in-out infinite;
+}
+.robo-leg-right {
+  transform-origin: 0px 0px;
+  animation: roboLegR 2.8s ease-in-out infinite;
+}
+.robo-antenna-glow {
+  animation: roboPulseTip 1.8s ease-in-out infinite;
+}
+
+/* Reaction State: WAVE (Hi / Hello / Namaste / Bye) */
+#ai-robot-stage.robo-state-wave .robo-arm-right,
+#ai-btn-robot-dock.mini-wave .robo-arm-right {
+  animation: roboWaveHi 0.9s ease-in-out infinite;
+}
+#ai-robot-stage.robo-state-wave .robo-head-group {
+  transform: rotate(6deg);
+}
+
+/* Reaction State: NOD (Understands) */
+#ai-robot-stage.robo-state-nod .robo-head-group {
+  animation: roboNodYes 0.65s ease-in-out 2;
+}
+
+/* Reaction State: THINKING (???) */
+#ai-robot-stage.robo-state-thinking .robo-head-group {
+  transform: rotate(-7deg) translateY(-2px);
+}
+#ai-robot-stage.robo-state-thinking .robo-eye {
+  transform: translateY(-3px);
+  animation: none;
+}
+#ai-robot-stage.robo-state-thinking .robo-arm-right {
+  animation: roboThinkArm 1.4s ease-in-out infinite;
+}
+
+/* Reaction State: LAUGH (Click 1–3, pink cheeks!) */
+#ai-robot-stage.robo-state-laugh .robo-body-float {
+  animation: roboGiggle 0.28s ease-in-out infinite;
+}
+#ai-robot-stage.robo-state-laugh .robo-eye { opacity: 0; }
+#ai-robot-stage.robo-state-laugh .robo-eye-laugh { opacity: 1; }
+#ai-robot-stage.robo-state-laugh .robo-cheek { opacity: 0.88; }
+#ai-robot-stage.robo-state-laugh .robo-mouth-normal { opacity: 0; }
+#ai-robot-stage.robo-state-laugh .robo-mouth-laugh { opacity: 1; }
+#ai-robot-stage.robo-state-laugh .robo-arm-left {
+  animation: roboLaughArmL 0.28s ease-in-out infinite;
+}
+#ai-robot-stage.robo-state-laugh .robo-arm-right {
+  animation: roboLaughArmR 0.28s ease-in-out infinite;
+}
+
+/* Reaction State: ANGRY (Continuous clicks, pink gone!) */
+#ai-robot-stage.robo-state-angry .robo-body-float {
+  animation: roboAngryShake 0.16s linear infinite;
+}
+#ai-robot-stage.robo-state-angry .robo-cheek { opacity: 0 !important; }
+#ai-robot-stage.robo-state-angry .robo-angry-brows { opacity: 1; }
+#ai-robot-stage.robo-state-angry .robo-eye rect {
+  fill: #ef4444 !important;
+  filter: drop-shadow(0 0 6px #ef4444);
+}
+#ai-robot-stage.robo-state-angry .robo-eye circle { opacity: 0.4; }
+#ai-robot-stage.robo-state-angry .robo-mouth-normal { opacity: 0; }
+#ai-robot-stage.robo-state-angry .robo-mouth-angry { opacity: 1; }
+#ai-robot-stage.robo-state-angry .robo-arm-left {
+  animation: roboAngryArmL 0.3s ease-in-out infinite;
+}
+#ai-robot-stage.robo-state-angry .robo-arm-right {
+  animation: roboAngryArmR 0.3s ease-in-out infinite;
+}
+#ai-robot-stage.robo-state-angry .robo-antenna-glow {
+  fill: #ef4444 !important;
+  filter: drop-shadow(0 0 8px #ef4444);
+}
+
+/* Outside Ask Campus AI Button — Peek / Sit Robot */
+#ai-toggle-btn {
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+#ai-toggle-btn.btn-lid-open {
+  box-shadow: 0 -4px 14px rgba(56, 189, 248, 0.75), 0 6px 20px rgba(37, 99, 235, 0.5);
+}
+
+#ai-btn-robot-dock {
+  position: fixed;
+  bottom: 48px;
+  right: 36px;
+  width: 62px;
+  height: 78px;
+  z-index: 1001;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(58px) scale(0.85);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+}
+
+#ai-btn-robot-dock.is-peeking {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(26px) scale(0.96);
+}
+
+#ai-btn-robot-dock.is-peeking .robo-head-group {
+  animation: roboPeekLook 2.4s ease-in-out infinite;
+}
+
+#ai-btn-robot-dock.is-rising {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-20px) scale(1);
+}
+
+#ai-btn-robot-dock.is-sitting {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1004;
+  transform: translateY(4px) scale(1);
+}
+
+#ai-btn-robot-dock.is-sitting .robo-body-float {
+  animation: none;
+}
+#ai-btn-robot-dock.is-sitting .robo-leg-left {
+  animation: roboSitKickL 2s ease-in-out infinite;
+}
+#ai-btn-robot-dock.is-sitting .robo-leg-right {
+  animation: roboSitKickR 2s ease-in-out infinite;
+}
+
+/* Keyframes */
+@keyframes roboHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes roboShadowPulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.44; }
+  50% { transform: scaleX(0.76); opacity: 0.22; }
+}
+@keyframes roboBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+@keyframes roboArmIdleL {
+  0%, 100% { transform: rotate(12deg); }
+  50% { transform: rotate(18deg); }
+}
+@keyframes roboArmIdleR {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(-18deg); }
+}
+@keyframes roboWaveHi {
+  0%, 100% { transform: rotate(-110deg); }
+  25% { transform: rotate(-134deg); }
+  50% { transform: rotate(-104deg); }
+  75% { transform: rotate(-132deg); }
+}
+@keyframes roboNodYes {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(5px) rotate(4deg); }
+  65% { transform: translateY(-2px) rotate(-1deg); }
+}
+@keyframes roboThinkArm {
+  0%, 100% { transform: rotate(-64deg); }
+  50% { transform: rotate(-76deg); }
+}
+@keyframes roboThinkFloat {
+  0%, 100% { transform: translateX(20px) translateY(0) scale(1); }
+  50% { transform: translateX(20px) translateY(-5px) scale(1.06); }
+}
+@keyframes roboAngryBounce {
+  0%, 100% { transform: translateX(18px) scale(1.06) rotate(-5deg); }
+  50% { transform: translateX(18px) scale(1.18) rotate(5deg); }
+}
+@keyframes roboGiggle {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-7px) rotate(3deg); }
+}
+@keyframes roboLaughArmL {
+  0%, 100% { transform: rotate(34deg); }
+  50% { transform: rotate(52deg); }
+}
+@keyframes roboLaughArmR {
+  0%, 100% { transform: rotate(-34deg); }
+  50% { transform: rotate(-52deg); }
+}
+@keyframes roboAngryShake {
+  0% { transform: translate(-2px, 0); }
+  25% { transform: translate(2px, -1px); }
+  50% { transform: translate(-2px, 1px); }
+  75% { transform: translate(2px, 0); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes roboAngryArmL {
+  0%, 100% { transform: rotate(45deg); }
+  50% { transform: rotate(62deg); }
+}
+@keyframes roboAngryArmR {
+  0%, 100% { transform: rotate(-45deg); }
+  50% { transform: rotate(-62deg); }
+}
+@keyframes roboLegL {
+  0%, 100% { transform: rotate(2deg); }
+  50% { transform: rotate(-4deg); }
+}
+@keyframes roboLegR {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes roboSitKickL {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes roboSitKickR {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes roboPeekLook {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-9deg); }
+  75% { transform: rotate(9deg); }
+}
+@keyframes roboPulseTip {
+  0%, 100% { opacity: 0.78; filter: drop-shadow(0 0 3px #38bdf8); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px #7dd3fc); }
+}
+
+@media (max-width: 680px) {
+  #ai-btn-robot-dock {
+    bottom: 42px;
+    right: 26px;
+    width: 54px;
+    height: 68px;
+  }
+  #ai-robot-stage {
+    height: 82px;
+  }
+}
   </style>
 </head>
 <body>
@@ -1826,17 +3015,7 @@
 <!-- Category & Quick Action Chip Slider -->
 <div id="chip-slider-wrapper">
   <button type="button" class="chip-nav-arrow" onclick="slideChipBar(-220)" title="Scroll Left">‹</button>
-  <div class="chip-bar">
-    <button class="cat-chip" onclick="filterByCategory('Faculty')">👨‍🏫 Faculty Cabins</button>
-    <button class="cat-chip" onclick="filterByCategory('Lab')">🧪 Labs & Workshop</button>
-    <button class="cat-chip" onclick="filterByCategory('Admin')">🏛️ Offices & HOD</button>
-    <button class="cat-chip" onclick="filterByCategory('Hall')">🎤 Halls & Library</button>
-    <button class="cat-chip" onclick="filterByCategory('Washroom')">🚻 Washrooms</button>
-    <button class="cat-chip" onclick="filterByCategory('Medical')">🏥 Medical & Help</button>
-    <button class="cat-chip" onclick="filterByCategory('Entrance')">🚪 Gates, Cafe & Parking</button>
-    <button class="ux-action-pill" onclick="startFromMainGate()" title="Start navigation from Main Gate">🚪 Start from Main Gate</button>
-    <button class="ux-action-pill ux-reset-pill" onclick="resetCampusMap()" title="Clear filters & reset view">🔄 Reset View</button>
-  </div>
+  <div id="chip-bar" class="chip-bar"></div>
   <button type="button" class="chip-nav-arrow" onclick="slideChipBar(220)" title="Scroll Right">›</button>
 </div>
 
@@ -1858,11 +3037,8 @@
   </div>
   <div class="badge-greeting" id="badge-greeting"></div>
 </div>
+<button id="instant-lightning-btn" type="button" onclick="triggerInstantLightning()" title="Trigger Instant Lightning">⚡</button>
 
-<div id="nav-banner">
-  <span id="nav-text">Showing: Conference Hall</span>
-  <button onclick="document.getElementById('nav-banner').style.display='none'">✕</button>
-</div>
 
 <!-- Faculty Introduction Toast -->
 <div id="bio-toast">
@@ -1870,16 +3046,244 @@
   <div id="bio-toast-content"></div>
 </div>
 
-<!-- Mappedin Indoor Map Frame -->
-<iframe id="map-frame" src="https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985" allow="geolocation"></iframe>
+<!-- Fast Map Loading Overlay -->
+<div id="map-loader">
+  <div class="map-spinner"></div>
+  <div>Loading UIT Prayagraj 3D Map...</div>
+</div>
+<!-- Live Room Searching Radar HUD & Scan Beam -->
+<div id="map-scan-fx"><div class="scan-beam"></div></div>
+<div id="room-search-hud">
+  <div class="hud-radar-icon"></div>
+  <div class="hud-text-wrap">
+    <span id="hud-status-text">Scanning campus map...</span>
+    <div class="hud-progress-track"><div id="hud-progress-bar" class="hud-progress-bar"></div></div>
+  </div>
+</div>
+<!-- Fixed-Size Jumping Guide Callout for Stairs / Directions -->
+<!-- Corner Stairs / Elevator Reminder -->
+<button
+  id="stair-guide-callout"
+  type="button"
+  onclick="dismissStairGuide()"
+  title="Click to dismiss"
+>Click on the Stairs/Elevator to Progress</button>
+  <span class="stair-callout-pill">
+    Click Here
+    <span class="stair-callout-sub">Tap the stairs icon on the map to change floors</span>
+  </span>
+  <span class="stair-callout-arrow">↓</span>
+</button>
+
+<!-- Mappedin Indoor Map Frames (Double-Buffer Swap) -->
+<iframe id="map-frame" class="campus-map-frame" src="about:blank" allow="geolocation"></iframe>
+<iframe id="map-frame-buffer" class="campus-map-frame map-buffer-hidden" src="about:blank" allow="geolocation"></iframe>
+<script>
+  (function () {
+    const room = new URLSearchParams(window.location.search).get("room");
+    const frame = document.getElementById("map-frame");
+    if (frame) {
+      frame.src = room
+        ? "https://app.mappedin.com/map/6a9e166ba876b7000b553760?location=" + encodeURIComponent(room)
+        : "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
+    }
+  })();
+</script>
 
 <!-- Floating AI Toggle & Chat Box -->
+<!-- Shared 3D Robot Gradients (used by both chat & peek robots) -->
+<svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+  <defs>
+    <radialGradient id="robo-white3d" cx="34%" cy="26%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="48%" stop-color="#e8eef5" />
+      <stop offset="82%" stop-color="#b8c4d4" />
+      <stop offset="100%" stop-color="#7c8aa0" />
+    </radialGradient>
+    <linearGradient id="robo-black3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="45%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <radialGradient id="robo-visor" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="65%" stop-color="#090d16" />
+      <stop offset="100%" stop-color="#02040a" />
+    </radialGradient>
+    <radialGradient id="robo-eye-grad" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="55%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </radialGradient>
+  </defs>
+</svg>
+
+<!-- Idle Peek / Sit Mini Robot above "Ask Campus AI" button -->
+<button id="ai-btn-robot-dock" type="button" onclick="openChatFromRobot()" title="Ask Campus AI" aria-label="Open AI Chat">
+  <svg viewBox="0 0 180 242" width="100%" height="100%">
+    <g class="robo-body-float">
+      <g transform="translate(74, 166)">
+        <g class="robo-leg-left">
+          <circle cx="0" cy="0" r="6.5" fill="url(#robo-black3d)" />
+          <rect x="-9" y="2" width="18" height="32" rx="9" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+          <rect x="-8.5" y="16" width="17" height="5" rx="2.5" fill="url(#robo-black3d)" />
+          <rect x="-15" y="37" width="27" height="7" rx="3.5" fill="url(#robo-black3d)" />
+          <rect x="-14" y="29" width="25" height="12" rx="6" fill="url(#robo-white3d)" />
+        </g>
+      </g>
+      <g transform="translate(106, 166)">
+        <g class="robo-leg-right">
+          <circle cx="0" cy="0" r="6.5" fill="url(#robo-black3d)" />
+          <rect x="-9" y="2" width="18" height="32" rx="9" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+          <rect x="-8.5" y="16" width="17" height="5" rx="2.5" fill="url(#robo-black3d)" />
+          <rect x="-12" y="37" width="27" height="7" rx="3.5" fill="url(#robo-black3d)" />
+          <rect x="-11" y="29" width="25" height="12" rx="6" fill="url(#robo-white3d)" />
+        </g>
+      </g>
+      <g transform="translate(56, 126)">
+        <circle cx="0" cy="0" r="7.5" fill="url(#robo-black3d)" />
+        <g class="robo-arm-left">
+          <rect x="-13" y="-3" width="15" height="35" rx="7.5" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+          <rect x="-12.5" y="12" width="14" height="4.5" rx="2.2" fill="url(#robo-black3d)" />
+        </g>
+      </g>
+      <g transform="translate(124, 126)">
+        <circle cx="0" cy="0" r="7.5" fill="url(#robo-black3d)" />
+        <g class="robo-arm-right">
+          <rect x="-2" y="-3" width="15" height="35" rx="7.5" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+          <rect x="-1.5" y="12" width="14" height="4.5" rx="2.2" fill="url(#robo-black3d)" />
+        </g>
+      </g>
+      <rect x="77" y="102" width="26" height="14" rx="6" fill="url(#robo-black3d)" />
+      <rect x="55" y="110" width="70" height="58" rx="28" fill="url(#robo-white3d)" stroke="#94a3b8" stroke-width="0.8" />
+      <rect x="71" y="125" width="38" height="22" rx="11" fill="url(#robo-black3d)" />
+      <circle class="robo-antenna-glow" cx="90" cy="136" r="5.5" fill="url(#robo-eye-grad)" />
+      <g class="robo-head-group">
+        <line x1="90" y1="36" x2="90" y2="18" stroke="url(#robo-black3d)" stroke-width="4.5" stroke-linecap="round" />
+        <circle class="robo-antenna-glow" cx="90" cy="14" r="6.5" fill="url(#robo-eye-grad)" />
+        <rect x="33" y="59" width="13" height="28" rx="6.5" fill="url(#robo-black3d)" />
+        <rect x="134" y="59" width="13" height="28" rx="6.5" fill="url(#robo-black3d)" />
+        <rect x="42" y="34" width="96" height="74" rx="34" fill="url(#robo-white3d)" stroke="#94a3b8" stroke-width="0.8" />
+        <rect x="52" y="48" width="76" height="46" rx="20" fill="url(#robo-visor)" stroke="#334155" stroke-width="1.2" />
+        <g class="robo-eye">
+          <rect x="66" y="61" width="16" height="20" rx="8" fill="url(#robo-eye-grad)" />
+          <circle cx="71" cy="67" r="3" fill="#ffffff" opacity="0.9" />
+        </g>
+        <g class="robo-eye">
+          <rect x="98" y="61" width="16" height="20" rx="8" fill="url(#robo-eye-grad)" />
+          <circle cx="103" cy="67" r="3" fill="#ffffff" opacity="0.9" />
+        </g>
+        <path d="M84 84 Q90 88 96 84" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-linecap="round" />
+      </g>
+    </g>
+  </svg>
+</button>
 <button id="ai-toggle-btn" onclick="toggleAI()"><span class="ai-living-orb"></span> ✨ Ask Campus AI</button>
 
 <div id="ai-chat-box">
   <div class="chat-header">
     <span>🎓 UIT Campus Guide (English / Hinglish)</span>
     <button class="chat-close" onclick="toggleAI()">✕</button>
+  </div>
+<div id="ai-robot-stage">
+    <span class="robo-overhead robo-overhead-think">???</span>
+    <span class="robo-overhead robo-overhead-angry">😠</span>
+    <span class="robo-overhead robo-overhead-laugh">Ha ha!</span>
+    <button id="ai-robot-btn" type="button" onclick="handleRobotClick()" title="Click me!" aria-label="Interactive AI Robot">
+      <svg viewBox="0 0 180 242" width="66" height="88">
+        <ellipse class="robo-shadow" cx="90" cy="224" rx="46" ry="9" fill="#000000" />
+        <g class="robo-body-float">
+          <!-- Left Leg -->
+          <g transform="translate(74, 166)">
+            <g class="robo-leg-left">
+              <circle cx="0" cy="0" r="6.5" fill="url(#robo-black3d)" />
+              <rect x="-9" y="2" width="18" height="32" rx="9" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <rect x="-8.5" y="16" width="17" height="5" rx="2.5" fill="url(#robo-black3d)" />
+              <rect x="-15" y="37" width="27" height="7" rx="3.5" fill="url(#robo-black3d)" />
+              <rect x="-14" y="29" width="25" height="12" rx="6" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <ellipse cx="-4" cy="32" rx="6" ry="2" fill="rgba(255,255,255,0.68)" />
+              <rect x="-10" y="35" width="9" height="2" rx="1" fill="#38bdf8" />
+            </g>
+          </g>
+          <!-- Right Leg -->
+          <g transform="translate(106, 166)">
+            <g class="robo-leg-right">
+              <circle cx="0" cy="0" r="6.5" fill="url(#robo-black3d)" />
+              <rect x="-9" y="2" width="18" height="32" rx="9" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <rect x="-8.5" y="16" width="17" height="5" rx="2.5" fill="url(#robo-black3d)" />
+              <rect x="-12" y="37" width="27" height="7" rx="3.5" fill="url(#robo-black3d)" />
+              <rect x="-11" y="29" width="25" height="12" rx="6" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <ellipse cx="1" cy="32" rx="6" ry="2" fill="rgba(255,255,255,0.68)" />
+              <rect x="1" y="35" width="9" height="2" rx="1" fill="#38bdf8" />
+            </g>
+          </g>
+          <!-- Left Arm -->
+          <g transform="translate(56, 126)">
+            <circle cx="0" cy="0" r="7.5" fill="url(#robo-black3d)" />
+            <g class="robo-arm-left">
+              <rect x="-13" y="-3" width="15" height="35" rx="7.5" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <rect x="-12.5" y="12" width="14" height="4.5" rx="2.2" fill="url(#robo-black3d)" />
+              <ellipse cx="-8.5" cy="5.5" rx="2.2" ry="5" fill="rgba(255,255,255,0.65)" />
+            </g>
+          </g>
+          <!-- Right Arm -->
+          <g transform="translate(124, 126)">
+            <circle cx="0" cy="0" r="7.5" fill="url(#robo-black3d)" />
+            <g class="robo-arm-right">
+              <rect x="-2" y="-3" width="15" height="35" rx="7.5" fill="url(#robo-white3d)" stroke="#64748b" stroke-width="0.6" />
+              <rect x="-1.5" y="12" width="14" height="4.5" rx="2.2" fill="url(#robo-black3d)" />
+              <ellipse cx="8.5" cy="5.5" rx="2.2" ry="5" fill="rgba(255,255,255,0.65)" />
+            </g>
+          </g>
+          <!-- Neck & Torso -->
+          <rect x="77" y="102" width="26" height="14" rx="6" fill="url(#robo-black3d)" />
+          <rect x="55" y="110" width="70" height="58" rx="28" fill="url(#robo-white3d)" stroke="#94a3b8" stroke-width="0.8" />
+          <rect x="71" y="125" width="38" height="22" rx="11" fill="url(#robo-black3d)" />
+          <circle class="robo-antenna-glow" cx="90" cy="136" r="5.5" fill="url(#robo-eye-grad)" />
+          <ellipse cx="75" cy="122" rx="10" ry="4" transform="rotate(-22 75 122)" fill="rgba(255,255,255,0.65)" />
+          <!-- Head Group (nods / tilts independently) -->
+          <g class="robo-head-group">
+            <line x1="90" y1="36" x2="90" y2="18" stroke="url(#robo-black3d)" stroke-width="4.5" stroke-linecap="round" />
+            <circle class="robo-antenna-glow" cx="90" cy="14" r="6.5" fill="url(#robo-eye-grad)" />
+            <rect x="33" y="59" width="13" height="28" rx="6.5" fill="url(#robo-black3d)" />
+            <rect x="134" y="59" width="13" height="28" rx="6.5" fill="url(#robo-black3d)" />
+            <rect x="34.5" y="68" width="2.5" height="10" rx="1.2" fill="#38bdf8" />
+            <rect x="143" y="68" width="2.5" height="10" rx="1.2" fill="#38bdf8" />
+            <rect x="42" y="34" width="96" height="74" rx="34" fill="url(#robo-white3d)" stroke="#94a3b8" stroke-width="0.8" />
+            <ellipse cx="74" cy="44" rx="22" ry="6.5" transform="rotate(-10 74 44)" fill="rgba(255,255,255,0.78)" />
+            <rect x="52" y="48" width="76" height="46" rx="20" fill="url(#robo-visor)" stroke="#334155" stroke-width="1.2" />
+            <!-- Normal blinking eyes -->
+            <g class="robo-eye">
+              <rect x="66" y="61" width="16" height="20" rx="8" fill="url(#robo-eye-grad)" filter="drop-shadow(0 0 6px #38bdf8)" />
+              <circle cx="71" cy="67" r="3" fill="#ffffff" opacity="0.9" />
+            </g>
+            <g class="robo-eye">
+              <rect x="98" y="61" width="16" height="20" rx="8" fill="url(#robo-eye-grad)" filter="drop-shadow(0 0 6px #38bdf8)" />
+              <circle cx="103" cy="67" r="3" fill="#ffffff" opacity="0.9" />
+            </g>
+            <!-- Laughing ^ ^ eyes -->
+            <g class="robo-eye-laugh" stroke="#38bdf8" stroke-width="4.2" fill="none" stroke-linecap="round">
+              <path d="M65 74 Q74 61 83 74" />
+              <path d="M97 74 Q106 61 115 74" />
+            </g>
+            <!-- Pink rosy cheeks (only when laughing) -->
+            <ellipse class="robo-cheek" cx="62" cy="80" rx="6.5" ry="3.8" fill="#f472b6" />
+            <ellipse class="robo-cheek" cx="118" cy="80" rx="6.5" ry="3.8" fill="#f472b6" />
+            <!-- Angry eyebrows -->
+            <g class="robo-angry-brows" stroke="#ef4444" stroke-width="4.2" stroke-linecap="round">
+              <line x1="63" y1="55" x2="83" y2="63" />
+              <line x1="117" y1="55" x2="97" y2="63" />
+            </g>
+            <!-- Mouths -->
+            <path class="robo-mouth-normal" d="M84 84 Q90 88 96 84" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-linecap="round" />
+            <path class="robo-mouth-laugh" d="M81 80 Q90 92 99 80" stroke="#7dd3fc" stroke-width="2.5" fill="rgba(125,211,252,0.28)" stroke-linecap="round" />
+            <path class="robo-mouth-angry" d="M83 87 Q90 80 97 87" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-linecap="round" />
+            <!-- Visor reflection -->
+            <path d="M62 56 Q88 50 116 58 Q96 57 62 63 Z" fill="rgba(255,255,255,0.16)" />
+          </g>
+        </g>
+      </svg>
+    </button>
   </div>
   <div id="chat-messages" class="chat-messages">
     <div class="msg msg-ai">
@@ -1889,6 +3293,7 @@
         <button class="pill-btn" onclick="quickAsk('Math wale sir')">Math wale sir</button>
         <button class="pill-btn" onclick="quickAsk('Electronics lab')">Electronics lab</button>
         <button class="pill-btn" onclick="quickAsk('Boys Washroom')">Boys Washroom</button>
+        <button class="pill-btn" onclick="quickAsk('B-202 to C-101')">B-202 → C-101</button> <!-- ADD THIS -->
       </div>
     </div>
   </div>
@@ -2001,11 +3406,31 @@
       <button class="modal-close" onclick="closeModal('manage-modal')">✕</button>
     </div>
     <div class="tab-row">
-      <button id="mtab-loc" class="tab-btn active" onclick="switchManageTab('loc')">📍 Cabins & Rooms</button>
-      <button id="mtab-users" class="tab-btn" onclick="switchManageTab('users')">👑 Admins & Users</button>
-     <button id="tab-maintenance-btn" class="tab-btn" type="button" onclick="openMaintenanceTab()" style="display:none;">🛠️ Maintenance</button>
+  <button id="mtab-loc" class="tab-btn active" onclick="switchManageTab('loc')">📍 Cabins & Rooms</button>
+  <button id="mtab-users" class="tab-btn" onclick="switchManageTab('users')">👑 Admins & Users</button>
+  <button id="tab-maintenance-btn" class="tab-btn" type="button" onclick="openMaintenanceTab()" style="display:none;">🛠️ Maintenance</button>
+  <button id="tab-features-btn" class="tab-btn" type="button" onclick="openFeaturesTab()" style="display:none;">⚡ Features</button>
+</div>
+<div id="features-manager-panel" style="display:none; background:rgba(15, 23, 42, 0.7); border:1px solid rgba(255, 255, 255, 0.14); border-radius:12px; padding:14px; margin-top:12px; color:#fff;">
+      <div style="font-weight:700; font-size:15px; color:#38bdf8; margin-bottom:6px;">⚡ Special Features</div>
+      <p id="features-panel-desc" style="font-size:12.5px; color:#cbd5e1; margin:0 0 12px 0;">
+        Enable quick tools and display options.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <label id="feature-greeting-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0f172a; border:1px solid #334155; padding:10px 12px; border-radius:10px; cursor:pointer;">
+          <span style="font-size:13px; font-weight:600; color:#f8fafc;">👋 Greeting Box (role welcome card)</span>
+          <input type="checkbox" id="toggle-greeting-box-feature" checked onchange="toggleGreetingBoxFeature(this.checked)" style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;" />
+        </label>
+        <label id="feature-lightning-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0f172a; border:1px solid #334155; padding:10px 12px; border-radius:10px; cursor:pointer;">
+          <span style="font-size:13px; font-weight:600; color:#f8fafc;">⚡ Instant Lightning Button (below greeting box)</span>
+          <input type="checkbox" id="toggle-lightning-btn-feature" onchange="toggleLightningFeature(this.checked)" style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;" />
+        </label>
+<label id="feature-ice-mode-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0f172a; border:1px solid #334155; padding:10px 12px; border-radius:10px; cursor:pointer;">
+          <span style="font-size:13px; font-weight:600; color:#f8fafc;">❄️ Ice Mode (10s idle winter screen)</span>
+          <input type="checkbox" id="toggle-ice-mode-feature" checked onchange="toggleIceModeFeature(this.checked)" style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;" />
+        </label>
+      </div>
     </div>
-
     <div id="maint-manager-panel">
       <div style="font-weight:700; font-size:15px; color:#38bdf8; margin-bottom:6px;">🛠️ Server Maintenance Control</div>
       <p style="font-size:12.5px; color:#cbd5e1; margin:0 0 10px 0;">
@@ -2021,28 +3446,32 @@
 
     <!-- Tab A: Add / Remove Locations -->
     <div id="manage-loc-panel">
+      <div class="group-manager-box">
+        <div class="group-manager-title">📁 Manage Groups (Top Slider)</div>
+        <div class="group-create-row">
+          <input type="text" id="new-group-emoji" class="group-emoji-input" maxlength="4" placeholder="🏫" title="Optional icon/emoji" />
+          <input type="text" id="new-group-name" class="group-name-input" maxlength="40" placeholder="New group name (e.g., Block A)" />
+          <button type="button" class="group-add-btn" onclick="addCampusGroup()">➕ Add Group</button>
+        </div>
+        <div id="manage-groups-list" class="manage-groups-list"></div>
+      </div>
+
       <div class="form-group">
         <label>Name (Teacher, Cabin, Room, or Lab)</label>
         <input type="text" id="new-loc-name" placeholder="e.g., Dr. Verma or AI Lab" />
       </div>
       <div class="form-group">
-        <label>Category</label>
-        <select id="new-loc-cat">
-          <option value="Faculty Cabin">Faculty Cabin</option>
-          <option value="HOD Cabin">HOD Cabin</option>
-          <option value="Block A Classroom">Block A Classroom</option>
-          <option value="Block B Classroom">Block B Classroom</option>
-          <option value="Block C Classroom">Block C Classroom</option>
-          <option value="Lab">Lab</option>
-          <option value="Admin Office">Admin Office</option>
-          <option value="Hall">Hall</option>
-          <option value="Washroom">Washroom</option>
-        </select>
+        <label>Category / Group</label>
+        <select id="new-loc-cat"></select>
       </div>
       <div class="form-group">
         <label>Department / Role (Short Title)</label>
         <input type="text" id="new-loc-role" placeholder="e.g., Assistant Prof, CSE (Python)" />
       </div>
+      <div class="form-group">
+      <label>Category / Group</label>
+      <select id="edit-loc-cat"></select>
+    </div>
       <div class="form-group">
         <label>Brief Introduction / Floor & Block Info</label>
         <textarea id="new-loc-bio" rows="2" placeholder="e.g., Teaches Python & AI. Cabin is on Block C, 2nd Floor."></textarea>
@@ -2151,6 +3580,31 @@
       <p style="margin:0 0 10px 0; font-weight:700; font-size:14px; color:#38bdf8;">Owners and developers of United campus:</p>
       <div id="developers-list"></div>
     </div>
+    <div class="darkness-setting-box">
+      <div class="darkness-header-row">
+        <span class="darkness-title">🌙 Dark Mode Darkness</span>
+        <span id="darkness-level-label" class="darkness-level-pill">Level 5 • No Moon</span>
+      </div>
+      <div class="darkness-control-row">
+        <div id="darkness-celestial-preview" class="celestial-preview-circle" data-level="5">
+          <div class="preview-sun-orb"></div>
+          <div class="preview-moon-orb">
+            <div class="preview-moon-mask"></div>
+          </div>
+        </div>
+        <div class="darkness-slider-wrap">
+          <input type="range" id="darkness-level-slider" min="1" max="5" step="1" value="5" oninput="setDarknessLevel(this.value, true)" />
+          <div class="darkness-ticks">
+            <button type="button" class="darkness-tick-btn" data-lvl="1" onclick="setDarknessLevel(1, true)">1</button>
+            <button type="button" class="darkness-tick-btn" data-lvl="2" onclick="setDarknessLevel(2, true)">2</button>
+            <button type="button" class="darkness-tick-btn" data-lvl="3" onclick="setDarknessLevel(3, true)">3</button>
+            <button type="button" class="darkness-tick-btn" data-lvl="4" onclick="setDarknessLevel(4, true)">4</button>
+            <button type="button" class="darkness-tick-btn active" data-lvl="5" onclick="setDarknessLevel(5, true)">5</button>
+          </div>
+        </div>
+      <button type="button" id="settings-dark-toggle-btn" class="settings-dark-toggle-btn" onclick="toggleDarkModeDirect()" title="Turn Dark Mode On / Off">🌙 Off</button>
+      </div>
+    </div>
 
     <button id="openFeedbackBtn" class="primary-btn" onclick="closeModal('settings-modal'); openFeedbackModal();" style="display:none; background:#334155; border:1px solid #475569; margin-bottom:8px;">
       💬 Suggestions / Complaints
@@ -2231,11 +3685,16 @@
     </div>
   </div>
 </div>
+<!-- 10-Second Idle Full-Screen Frost & Winter Diorama -->
+<div id="idle-frost-overlay">
+  <canvas id="idle-frost-canvas"></canvas>
+  <div class="frost-wake-hint">❄️ Move or tap anywhere to melt the ice</div>
+</div>
 
 <script>
   const DEFAULT_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
   const BASE_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760";
-  const GEMINI_API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+  const GEMINI_API_KEY = "AQ.Ab8RN6KCkwoqp9rJYwrFbqVJbUQh2GLoIgoJetyYGz5HpsSazw";
 
   const DEFAULT_DIRECTORY = [
     { name: "Dr. Dipti Tiwari(HOD)", cat: "HOD Cabin", role: "HOD, Applied Sciences (Chemistry)", bio: "Head of the Department of Applied Sciences at UIT Prayagraj. She specializes in Chemistry and oversees first-year academic coordination.", aliases: "dipti tiwari hod mam chemistry applied sciences" },
@@ -2350,7 +3809,7 @@
     { name: "Girls Common Room", cat: "Student Facility", aliases: "girls common room" },
     { name: "Meeting Room", cat: "Meeting", aliases: "meeting room" },
     { name: "Guard's Room", cat: "Security", aliases: "guard room security" },
-    { name: "main gate", cat: "Entrance", aliases: "main gate entrance" },
+   { name: "Main Gate 1", cat: "Entrance", aliases: "main gate main gate 1 entrance" },
     { name: "Main gate 2", cat: "Entrance", aliases: "main gate 2" },
     { name: "Back gate", cat: "Entrance", aliases: "back gate" },
     { name: "Parking", cat: "Parking", aliases: "parking" },
@@ -2402,27 +3861,312 @@
       localStorage.setItem("uit_recent_searches", JSON.stringify(recents));
     } catch (e) {}
   }
+let activeMapFrameId = "map-frame";
+  let currentMapTargetUrl = "";
+  let mapSwapToken = 0;
+  let mapSwapFallbackTimer = null;
+  let hudPhaseTimer = null;
+  let hudHideTimer = null;
+  let scanFinishTimer = null;
 
+  function startRoomSearchHUD(label) {
+    const hud = document.getElementById("room-search-hud");
+    const statusEl = document.getElementById("hud-status-text");
+    const bar = document.getElementById("hud-progress-bar");
+    const scanFx = document.getElementById("map-scan-fx");
+    const beam = scanFx ? scanFx.querySelector(".scan-beam") : null;
+    if (!hud || !statusEl) return;
+
+    clearTimeout(hudPhaseTimer);
+    clearTimeout(hudHideTimer);
+    clearTimeout(scanFinishTimer);
+
+    hud.classList.remove("found", "active");
+    if (bar) {
+      bar.style.animation = "none";
+      void bar.offsetWidth;
+      bar.style.animation = "";
+    }
+    if (scanFx && beam) {
+      scanFx.classList.remove("active");
+      beam.style.transition = "none";
+      beam.style.animation = "none";
+      beam.style.left = "";
+      void beam.offsetWidth;
+      beam.style.transition = "";
+      beam.style.animation = "";
+    }
+
+    const isOverview = !label || label === "Campus Overview";
+    statusEl.textContent = isOverview
+      ? "🔄 Resetting to Campus Overview..."
+      : `🔍 Scanning floor plan for "${label}"...`;
+
+    void hud.offsetWidth;
+    hud.classList.add("active");
+    if (scanFx) scanFx.classList.add("active");
+
+    hudPhaseTimer = setTimeout(() => {
+      if (hud.classList.contains("active") && !hud.classList.contains("found")) {
+        statusEl.textContent = isOverview
+          ? "🧭 Loading full campus layout..."
+          : `🧭 Locking onto "${label}"...`;
+      }
+    }, 750);
+  }
+
+  function finishRoomSearchHUD(label) {
+    const hud = document.getElementById("room-search-hud");
+    const statusEl = document.getElementById("hud-status-text");
+    const scanFx = document.getElementById("map-scan-fx");
+    const beam = scanFx ? scanFx.querySelector(".scan-beam") : null;
+    clearTimeout(hudPhaseTimer);
+    clearTimeout(hudHideTimer);
+    clearTimeout(scanFinishTimer);
+
+    if (scanFx && beam && scanFx.classList.contains("active")) {
+      const currentLeft = getComputedStyle(beam).left;
+      beam.style.animation = "none";
+      beam.style.transition = "none";
+      beam.style.left = currentLeft;
+      void beam.offsetWidth;
+      beam.style.transition = "left 0.26s cubic-bezier(0.4, 0, 1, 1)";
+      beam.style.left = (window.innerWidth + 40) + "px";
+
+      scanFinishTimer = setTimeout(() => {
+        scanFx.classList.remove("active");
+        beam.style.transition = "";
+        beam.style.animation = "";
+        beam.style.left = "";
+      }, 280);
+    } else if (scanFx) {
+      scanFx.classList.remove("active");
+    }
+
+    if (!hud || !statusEl) return;
+
+    const isOverview = !label || label === "Campus Overview";
+    hud.classList.add("found");
+    statusEl.textContent = isOverview
+      ? "✅ Campus Overview Ready"
+      : `✅ Located "${label}"`;
+
+    hudHideTimer = setTimeout(() => {
+      hud.classList.remove("active", "found");
+    }, 950);
+  }
+let mappedinMessagingReady = false;
+let stairGuideDismissed = false;
+let lastMapFloorId = null;
+let stairGuideShownAt = 0;
+let lastRouteKey = "";
+let routeToFloor = null;
+let routeStartedAt = 0;
+let aiRouteTimer = null;
+let aiRouteOverride = { active: false, isCrossFloor: false, setAt: 0 };
+
+function showStairGuide() {
+  const el = document.getElementById("stair-guide-callout");
+  if (!el) return;
+  alignStairGuide();
+  if (!el.classList.contains("visible")) stairGuideShownAt = Date.now();
+  el.classList.add("visible");
+}
+
+function dismissStairGuide() {
+  const el = document.getElementById("stair-guide-callout");
+  if (el) el.classList.remove("visible");
+  stairGuideDismissed = true;
+  stairGuideShownAt = 0;
+  aiRouteOverride = { active: false, isCrossFloor: false, setAt: 0 };
+}
+
+function hideStairGuide() {
+  const el = document.getElementById("stair-guide-callout");
+  if (el) el.classList.remove("visible");
+  stairGuideShownAt = 0;
+  lastRouteKey = "";
+  routeToFloor = null;
+  routeStartedAt = 0;
+  aiRouteOverride = { active: false, isCrossFloor: false, setAt: 0 };
+}
+
+function alignStairGuide() {
+  const el = document.getElementById("stair-guide-callout");
+  const slider = document.getElementById("chip-slider-wrapper");
+  if (!el || !slider) return;
+  const headerBottom = Math.ceil(slider.getBoundingClientRect().bottom);
+  el.style.top = (window.innerWidth <= 680 ? headerBottom + 66 : headerBottom + 12) + "px";
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://app.mappedin.com" || !event.data) return;
+
+  if (event.data.type === "state-changed") {
+    mappedinMessagingReady = true;
+    const payload = event.data.payload || {};
+    const inDirections = payload.state === "/directions";
+    const toList = Array.isArray(payload.location) ? payload.location : (payload.location ? [payload.location] : []);
+    const fromList = Array.isArray(payload.departure) ? payload.departure : (payload.departure ? [payload.departure] : []);
+    const hasTo = toList.length > 0;
+    const hasFrom = fromList.length > 0;
+    const currentFloor = payload.floor || null;
+    const isVisible = stairGuideShownAt > 0;
+    const floorChanged = Boolean(lastMapFloorId && currentFloor && currentFloor !== lastMapFloorId);
+
+    // Handle active AI route where both floor numbers were known up front
+    if (aiRouteOverride.active) {
+      const overrideAge = Date.now() - aiRouteOverride.setAt;
+      if (!inDirections) {
+        if (overrideAge < 2000) return; // still transitioning into /directions
+        hideStairGuide();
+        stairGuideDismissed = false;
+        lastMapFloorId = currentFloor;
+        return;
+      }
+
+      if (aiRouteOverride.isCrossFloor) {
+        if (isVisible && floorChanged && overrideAge > 2500) {
+          lastMapFloorId = currentFloor;
+          dismissStairGuide();
+          return;
+        }
+        if (!stairGuideDismissed) showStairGuide();
+      } else {
+        const el = document.getElementById("stair-guide-callout");
+        if (el) el.classList.remove("visible");
+        stairGuideShownAt = 0;
+      }
+      lastMapFloorId = currentFloor;
+      return;
+    }
+
+    // 1. Not in directions mode → hide & reset
+    if (!inDirections) {
+      hideStairGuide();
+      stairGuideDismissed = false;
+      lastMapFloorId = currentFloor;
+      return;
+    }
+
+    // 2. Directions open, only destination ("To") chosen so far → remember destination floor & stay hidden
+    if (hasTo && !hasFrom) {
+      hideStairGuide();
+      routeToFloor = currentFloor;
+      lastMapFloorId = currentFloor;
+      return;
+    }
+
+    // 3. Missing To or From
+    if (!hasTo || !hasFrom) {
+      hideStairGuide();
+      lastMapFloorId = currentFloor;
+      return;
+    }
+
+    const routeKey = `${toList.slice().sort().join(",")}|${fromList.slice().sort().join(",")}`;
+    const isNewRoute = routeKey !== lastRouteKey;
+
+    if (isNewRoute) {
+      lastRouteKey = routeKey;
+      routeStartedAt = Date.now();
+      stairGuideDismissed = false;
+
+      if (routeToFloor && currentFloor && currentFloor !== routeToFloor) {
+        lastMapFloorId = currentFloor;
+        showStairGuide();
+        return;
+      }
+
+      const el = document.getElementById("stair-guide-callout");
+      if (el) el.classList.remove("visible");
+      stairGuideShownAt = 0;
+      lastMapFloorId = currentFloor;
+      return;
+    }
+
+    // Same route, floor just changed:
+    if (floorChanged) {
+      lastMapFloorId = currentFloor;
+
+      // Cross-floor auto-switch within 3s of starting route → show!
+      if (!isVisible && !stairGuideDismissed && (Date.now() - routeStartedAt <= 3000)) {
+        showStairGuide();
+        return;
+      }
+
+      // User manually clicked stairs/floor switcher (>0.5s after shown) → hide!
+      if (isVisible && (Date.now() - stairGuideShownAt > 500)) {
+        dismissStairGuide();
+        return;
+      }
+    }
+
+    lastMapFloorId = currentFloor;
+  }
+});
+
+  function loadMapSmoothly(targetUrl, locationLabel = "") {
+    if (!targetUrl) return;
+    const activeFrame = document.getElementById(activeMapFrameId);
+    const standbyId = activeMapFrameId === "map-frame" ? "map-frame-buffer" : "map-frame";
+    const standbyFrame = document.getElementById(standbyId);
+
+    if (!activeFrame || !standbyFrame) return;
+    if (!currentMapTargetUrl) currentMapTargetUrl = activeFrame.src;
+    if (currentMapTargetUrl === targetUrl || activeFrame.src === targetUrl) return;
+
+    currentMapTargetUrl = targetUrl;
+    const token = ++mapSwapToken;
+    clearTimeout(mapSwapFallbackTimer);
+
+    startRoomSearchHUD(locationLabel);
+
+    const completeSwap = () => {
+      if (token !== mapSwapToken) return;
+      clearTimeout(mapSwapFallbackTimer);
+      standbyFrame.classList.remove("map-buffer-hidden");
+      activeFrame.classList.add("map-buffer-hidden");
+      activeMapFrameId = standbyId;
+      finishRoomSearchHUD(locationLabel);
+    };
+
+    standbyFrame.onload = () => {
+      if (token !== mapSwapToken) return;
+      setTimeout(completeSwap, 1800);
+    };
+
+    mapSwapFallbackTimer = setTimeout(completeSwap, 5500);
+    standbyFrame.src = targetUrl;
+  }
   function focusLocationOnMap(locationName, btnElement) {
-    const banner = document.getElementById("nav-banner");
-    const navText = document.getElementById("nav-text");
     const bioToast = document.getElementById("bio-toast");
     const bioContent = document.getElementById("bio-toast-content");
 
     saveRecentSearch(locationName);
     updateSharePill(locationName);
 
-    const mapFrame = document.getElementById("map-frame");
-    if (mapFrame) {
-      mapFrame.src = `${BASE_MAP_URL}?location=${encodeURIComponent(locationName)}`;
+    const targetUrl = `${BASE_MAP_URL}?location=${encodeURIComponent(locationName)}`;
+
+    const activeFrame = document.getElementById(activeMapFrameId);
+    if (mappedinMessagingReady && activeFrame && activeFrame.contentWindow) {
+      const token = ++mapSwapToken;
+      startRoomSearchHUD(locationName);
+      activeFrame.contentWindow.postMessage({
+        type: "set-state",
+        payload: { state: "/", location: locationName }
+      }, "https://app.mappedin.com");
+      currentMapTargetUrl = targetUrl;
+      setTimeout(() => {
+        if (token === mapSwapToken) finishRoomSearchHUD(locationName);
+      }, 450);
+    } else {
+      loadMapSmoothly(targetUrl, locationName);
     }
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(locationName).catch(() => {});
     }
-
-    navText.textContent = `📍 Focusing "${locationName}" on the map...`;
-    banner.style.display = "flex";
 
     const entry = CAMPUS_DIRECTORY.find(item => item.name === locationName);
     if (entry && entry.bio) {
@@ -2441,7 +4185,126 @@
       btnElement.style.color = "#ffffff";
     }
   }
+function escapeJsAttr(str) {
+    return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  }
 
+  function getRoomFloorNum(roomName) {
+    const entry = CAMPUS_DIRECTORY.find(item => item.name === roomName);
+    const meta = ((entry && entry.bio ? entry.bio : "") + " " + (entry && entry.role ? entry.role : "")).toLowerCase();
+
+    if (/\b(ground|0th|floor\s*0)\b/.test(meta)) return 0;
+    if (/\b(1st|first|floor\s*1)\b/.test(meta)) return 1;
+    if (/\b(2nd|second|floor\s*2)\b/.test(meta)) return 2;
+    if (/\b(3rd|third|floor\s*3)\b/.test(meta)) return 3;
+
+    const codeMatch = String(roomName || "").toLowerCase().match(/\b[abc]-?([123])\d{2}\b/);
+    if (codeMatch) return parseInt(codeMatch[1], 10);
+
+    return null;
+  }
+
+  function focusDirectionsOnMap(fromName, toName, btnElement) {
+    saveRecentSearch(toName);
+    updateSharePill(toName);
+    clearTimeout(aiRouteTimer);
+
+    const fromFloor = getRoomFloorNum(fromName);
+    const toFloor = getRoomFloorNum(toName);
+    const bothFloorsKnown = (fromFloor !== null && toFloor !== null);
+    const isCrossFloor = bothFloorsKnown ? (fromFloor !== toFloor) : null;
+
+    // Reset previous stair-guide state for this new AI route
+    stairGuideDismissed = false;
+    lastRouteKey = "";
+    routeToFloor = null;
+    routeStartedAt = 0;
+
+    if (bothFloorsKnown) {
+      aiRouteOverride = { active: true, isCrossFloor, setAt: Date.now() };
+      if (isCrossFloor) {
+        showStairGuide();
+      } else {
+        const el = document.getElementById("stair-guide-callout");
+        if (el) el.classList.remove("visible");
+        stairGuideShownAt = 0;
+      }
+    } else {
+      aiRouteOverride = { active: false, isCrossFloor: false, setAt: 0 };
+      const el = document.getElementById("stair-guide-callout");
+      if (el) el.classList.remove("visible");
+      stairGuideShownAt = 0;
+    }
+
+    const targetUrl = `${BASE_MAP_URL}/directions?location=${encodeURIComponent(toName)}&departure=${encodeURIComponent(fromName)}`;
+    const activeFrame = document.getElementById(activeMapFrameId);
+    const routeLabel = `${fromName} → ${toName}`;
+
+    if (mappedinMessagingReady && activeFrame && activeFrame.contentWindow) {
+      const token = ++mapSwapToken;
+      startRoomSearchHUD(routeLabel);
+
+      if (bothFloorsKnown) {
+        // Both floors already known → set route in one step
+        activeFrame.contentWindow.postMessage({
+          type: "set-state",
+          payload: {
+            state: "/directions",
+            location: toName,
+            departure: fromName
+          }
+        }, "https://app.mappedin.com");
+        currentMapTargetUrl = targetUrl;
+        setTimeout(() => {
+          if (token === mapSwapToken) finishRoomSearchHUD(routeLabel);
+        }, 650);
+      } else {
+        // Floor unknown for one/both rooms → send "To" first, then "From + To"
+        // so Mappedin fires its normal floor-switch sequence if cross-floor
+        activeFrame.contentWindow.postMessage({
+          type: "set-state",
+          payload: { state: "/directions", location: toName }
+        }, "https://app.mappedin.com");
+
+        aiRouteTimer = setTimeout(() => {
+          if (token !== mapSwapToken) return;
+          activeFrame.contentWindow.postMessage({
+            type: "set-state",
+            payload: {
+              state: "/directions",
+              location: toName,
+              departure: fromName
+            }
+          }, "https://app.mappedin.com");
+          currentMapTargetUrl = targetUrl;
+          setTimeout(() => {
+            if (token === mapSwapToken) finishRoomSearchHUD(routeLabel);
+          }, 550);
+        }, 450);
+      }
+    } else {
+      loadMapSmoothly(targetUrl, routeLabel);
+    }
+
+    const bioToast = document.getElementById("bio-toast");
+    const bioContent = document.getElementById("bio-toast-content");
+    const entry = CAMPUS_DIRECTORY.find(item => item.name === toName);
+    if (entry && entry.bio && bioToast && bioContent) {
+      bioContent.innerHTML =
+        `<div class="faculty-card-title">👨‍🏫 ${entry.name}</div>` +
+        `<div class="faculty-card-role">${entry.role || entry.cat}</div>` +
+        `<div class="faculty-card-bio">${entry.bio}</div>`;
+      bioToast.style.display = "block";
+    } else if (bioToast) {
+      bioToast.style.display = "none";
+    }
+
+    if (btnElement) {
+      btnElement.textContent = "✅ Route Loaded";
+      btnElement.style.background = "#22c55e";
+      btnElement.style.color = "#ffffff";
+    }
+  }
   const topSearch = document.getElementById("top-search");
   const dropdown = document.getElementById("search-dropdown");
   const searchClearBtn = document.getElementById("search-clear-btn");
@@ -2501,42 +4364,225 @@
     focusLocationOnMap(name);
   }
 
+  const DEFAULT_GROUPS = [
+    { id: "Faculty", icon: "👨‍🏫", name: "Faculty Cabins", matchCats: ["Faculty Cabin", "HOD Cabin", "Block B Faculty", "Block C Faculty", "Faculty Room", "Faculty"] },
+    { id: "Lab", icon: "🧪", name: "Labs & Workshop", matchCats: ["Lab", "Workshop"] },
+    { id: "Admin", icon: "🏛️", name: "Offices & HOD", matchCats: ["Admin Office", "Admin", "HOD Cabin"] },
+    { id: "Hall", icon: "🎤", name: "Halls & Library", matchCats: ["Hall", "Facility", "Center", "Activity Room"] },
+    { id: "Washroom", icon: "🚻", name: "Washrooms", matchCats: ["Washroom"] },
+    { id: "Medical", icon: "🏥", name: "Medical & Help", matchCats: ["Medical", "Help Desk", "Security", "Student Facility"] },
+    { id: "Entrance", icon: "🚪", name: "Gates, Cafe & Parking", matchCats: ["Entrance", "Parking", "Food", "Outdoor"] }
+  ];
+
+  let CAMPUS_GROUPS = [];
   let lastOpenedChipCategory = null;
-  function filterByCategory(categoryKey) {
+
+  function itemMatchesGroup(item, group) {
+    if (!item || !group) return false;
+    if (item.cat === "No Group" || item.groupId === "No Group") return false;
+    if (item.groupId) {
+      const assignedExists = CAMPUS_GROUPS.some(g => g.id === item.groupId);
+      if (assignedExists) return item.groupId === group.id;
+    }
+    return item.cat === group.id ||
+      item.cat === group.name ||
+      (Array.isArray(group.matchCats) && group.matchCats.includes(item.cat));
+  }
+
+  function saveGroups() {
+    localStorage.setItem("uit_custom_groups", JSON.stringify(CAMPUS_GROUPS));
+    if (db) {
+      db.collection("campus_data").doc("groups").set({
+        items: CAMPUS_GROUPS,
+        updatedAt: Date.now()
+      }).catch((err) => console.error("Groups sync error:", err));
+    }
+  }
+
+  function renderChipBar() {
+    const bar = document.getElementById("chip-bar") || document.querySelector(".chip-bar");
+    if (!bar) return;
+    bar.innerHTML = "";
+
+    CAMPUS_GROUPS.forEach((g) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-chip";
+      btn.textContent = `${g.icon ? g.icon + " " : ""}${g.name}`;
+      btn.addEventListener("click", () => filterByCategory(g.id));
+      bar.appendChild(btn);
+    });
+
+    const gateBtn = document.createElement("button");
+    gateBtn.type = "button";
+    gateBtn.className = "ux-action-pill";
+    gateBtn.title = "Start navigation from Main Gate";
+    gateBtn.textContent = "🚪 Start from Main Gate";
+    gateBtn.addEventListener("click", startFromMainGate);
+    bar.appendChild(gateBtn);
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "ux-action-pill ux-reset-pill";
+    resetBtn.title = "Clear filters & reset view";
+    resetBtn.textContent = "🔄 Reset View";
+    resetBtn.addEventListener("click", resetCampusMap);
+    bar.appendChild(resetBtn);
+  }
+
+  function renderCategorySelects() {
+    ["new-loc-cat", "edit-loc-cat"].forEach((selectId) => {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const prevVal = sel.value;
+      sel.innerHTML = "";
+
+      const noGroupOpt = document.createElement("option");
+      noGroupOpt.value = "No Group";
+      noGroupOpt.textContent = "🚫 No Group";
+      sel.appendChild(noGroupOpt);
+
+      CAMPUS_GROUPS.forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = `${g.icon ? g.icon + " " : ""}${g.name}`;
+        sel.appendChild(opt);
+      });
+
+      if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      } else if (selectId === "new-loc-cat" && CAMPUS_GROUPS.length > 0) {
+        sel.value = CAMPUS_GROUPS[0].id;
+      }
+    });
+  }
+
+  function renderManageGroups() {
+    const list = document.getElementById("manage-groups-list");
+    if (!list) return;
+    list.innerHTML = "";
+
+    if (CAMPUS_GROUPS.length === 0) {
+      list.innerHTML = `<span style="font-size:11.5px; color:#94a3b8;">No groups yet. Add one above!</span>`;
+      return;
+    }
+
+    CAMPUS_GROUPS.forEach((g) => {
+      const pill = document.createElement("div");
+      pill.className = "manage-group-pill";
+
+      const label = document.createElement("span");
+      label.textContent = `${g.icon ? g.icon + " " : ""}${g.name}`;
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "manage-group-del";
+      delBtn.title = `Remove ${g.name}`;
+      delBtn.textContent = "✕";
+      delBtn.addEventListener("click", () => removeCampusGroup(g.id));
+
+      pill.appendChild(label);
+      pill.appendChild(delBtn);
+      list.appendChild(pill);
+    });
+  }
+
+  function addCampusGroup() {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    const emojiInput = document.getElementById("new-group-emoji");
+    const nameInput = document.getElementById("new-group-name");
+    const name = (nameInput ? nameInput.value : "").trim();
+    const icon = (emojiInput ? emojiInput.value : "").trim() || "📁";
+
+    if (!name) return alert("Please enter a group name.");
+    if (name.toLowerCase() === "no group") return alert('"No Group" is a built-in option.');
+    if (CAMPUS_GROUPS.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+      return alert(`Group "${name}" already exists.`);
+    }
+
+    const newGroup = {
+      id: "grp_" + Date.now().toString(36),
+      icon,
+      name,
+      matchCats: [name]
+    };
+
+    CAMPUS_GROUPS.push(newGroup);
+    saveGroups();
+    renderChipBar();
+    renderCategorySelects();
+    renderManageGroups();
+
+    if (nameInput) nameInput.value = "";
+    if (emojiInput) emojiInput.value = "";
+  }
+
+  function removeCampusGroup(groupId) {
+    const user = getEffectiveUser();
+    if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
+
+    const grp = CAMPUS_GROUPS.find(g => g.id === groupId);
+    if (!grp) return;
+    if (!confirm(`Remove group "${grp.name}"?\nRooms inside it will move to "No Group" (they will NOT be deleted).`)) return;
+
+    const remainingGroups = CAMPUS_GROUPS.filter(g => g.id !== groupId);
+    CAMPUS_GROUPS = remainingGroups;
+
+    let dirChanged = false;
+    CAMPUS_DIRECTORY.forEach((item) => {
+      const wasInGrp = item.groupId === groupId || item.cat === grp.name || (!item.groupId && Array.isArray(grp.matchCats) && grp.matchCats.includes(item.cat));
+      if (wasInGrp) {
+        const matchesOther = remainingGroups.some(other =>
+          other.id === item.groupId || other.name === item.cat || (Array.isArray(other.matchCats) && other.matchCats.includes(item.cat))
+        );
+        if (!matchesOther) {
+          item.groupId = "No Group";
+          item.cat = "No Group";
+          dirChanged = true;
+        }
+      }
+    });
+
+    if (lastOpenedChipCategory === groupId) {
+      dropdown.style.display = "none";
+      lastOpenedChipCategory = null;
+    }
+
+    saveGroups();
+    if (dirChanged) saveDirectory();
+    renderChipBar();
+    renderCategorySelects();
+    renderManageGroups();
+    renderManageLocations();
+  }
+
+  function filterByCategory(groupId) {
     const isVisible = dropdown.style.display === "block";
-    if (isVisible && lastOpenedChipCategory === categoryKey) {
+    if (isVisible && lastOpenedChipCategory === groupId) {
       dropdown.style.display = "none";
       lastOpenedChipCategory = null;
       return;
     }
-    lastOpenedChipCategory = categoryKey;
 
-    let filtered = [];
-    if (categoryKey === "Faculty") {
-      filtered = CAMPUS_DIRECTORY.filter(i => i.cat.includes("Faculty") || i.cat.includes("HOD"));
-    } else if (categoryKey === "Lab") {
-      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Lab" || i.cat === "Workshop");
-    } else if (categoryKey === "Admin") {
-      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Admin Office" || i.cat === "Admin" || i.cat === "HOD Cabin");
-    } else if (categoryKey === "Hall") {
-      filtered = CAMPUS_DIRECTORY.filter(i => ["Hall", "Facility", "Center", "Activity Room"].includes(i.cat));
-    } else if (categoryKey === "Washroom") {
-      filtered = CAMPUS_DIRECTORY.filter(i => i.cat === "Washroom");
-    } else if (categoryKey === "Medical") {
-      filtered = CAMPUS_DIRECTORY.filter(i => ["Medical", "Help Desk", "Security", "Student Facility"].includes(i.cat));
-    } else if (categoryKey === "Entrance") {
-      filtered = CAMPUS_DIRECTORY.filter(i => ["Entrance", "Parking", "Food", "Outdoor"].includes(i.cat));
-    }
+    const grp = CAMPUS_GROUPS.find(g => g.id === groupId);
+    if (!grp) return;
+    lastOpenedChipCategory = groupId;
+
+    const filtered = CAMPUS_DIRECTORY.filter(item => itemMatchesGroup(item, grp));
 
     topSearch.value = "";
     if (searchClearBtn) searchClearBtn.style.display = "none";
-    dropdown.innerHTML = `<div class="dropdown-header">${categoryKey} (${filtered.length})</div>` +
-      filtered.map(m => `
-        <div class="search-item" onclick="selectTopMatch('${m.name.replace(/'/g, "\\'")}')">
-          <span>${m.name}</span>
-          <span class="search-cat">${m.role || m.cat}</span>
-        </div>
-      `).join("");
+    dropdown.innerHTML = `<div class="dropdown-header">${grp.name} (${filtered.length})</div>` +
+      (filtered.length > 0
+        ? filtered.map(m => `
+            <div class="search-item" onclick="selectTopMatch('${m.name.replace(/'/g, "\\'")}')">
+              <span>${m.name}</span>
+              <span class="search-cat">${m.role || m.cat}</span>
+            </div>
+          `).join("")
+        : `<div class="search-item" style="cursor:default; color:#94a3b8;">No rooms in this group yet.</div>`);
     dropdown.style.display = "block";
   }
 
@@ -2548,10 +4594,10 @@
   });
 
   function startFromMainGate() {
-    topSearch.value = "main gate";
+    topSearch.value = "Main Gate 1";
     if (searchClearBtn) searchClearBtn.style.display = "block";
     dropdown.style.display = "none";
-    focusLocationOnMap("main gate");
+    focusLocationOnMap("Main Gate 1");
   }
 
   function resetCampusMap() {
@@ -2561,12 +4607,27 @@
     if (searchClearBtn) searchClearBtn.style.display = "none";
     const sharePill = document.getElementById("share-room-pill");
     if (sharePill) sharePill.style.display = "none";
-    document.getElementById("nav-banner").style.display = "none";
     document.getElementById("bio-toast").style.display = "none";
-    const mapFrame = document.getElementById("map-frame");
-    if (mapFrame && mapFrame.src !== DEFAULT_MAP_URL) {
-      mapFrame.src = DEFAULT_MAP_URL;
+   hideStairGuide();
+    stairGuideDismissed = false;
+    lastMapFloorId = null;
+
+    const activeFrame = document.getElementById(activeMapFrameId);
+    if (mappedinMessagingReady && activeFrame && activeFrame.contentWindow) {
+      const token = ++mapSwapToken;
+      startRoomSearchHUD("Campus Overview");
+      activeFrame.contentWindow.postMessage({
+        type: "set-state",
+        payload: { state: "/", floor: "m_ebd562526feb1985", location: [] }
+      }, "https://app.mappedin.com");
+      currentMapTargetUrl = DEFAULT_MAP_URL;
+      setTimeout(() => {
+        if (token === mapSwapToken) finishRoomSearchHUD("Campus Overview");
+      }, 450);
+    } else {
+      loadMapSmoothly(DEFAULT_MAP_URL, "Campus Overview");
     }
+
     if (window.location.search.includes("room=")) {
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete("room");
@@ -2611,10 +4672,153 @@
      ========================================================= */
   let isWaiting = false;
 
+  let robotMoodTimer = null;
+  let robotClickCount = 0;
+  let robotClickDecayTimer = null;
+  let robotIsAngry = false;
+  let robotPeekTimer = null;
+  let robotPeekStepTimer = null;
+  let robotPeekHideTimer = null;
+
+  function setRobotState(state, autoResetMs = 0) {
+    const stage = document.getElementById("ai-robot-stage");
+    if (!stage) return;
+    clearTimeout(robotMoodTimer);
+
+    stage.classList.remove("robo-state-wave", "robo-state-nod", "robo-state-thinking", "robo-state-laugh", "robo-state-angry");
+    if (state && state !== "idle") {
+      void stage.offsetWidth; // restart keyframe animation cleanly
+      stage.classList.add("robo-state-" + state);
+    }
+
+    if (autoResetMs > 0) {
+      robotMoodTimer = setTimeout(() => {
+        if (!robotIsAngry && stage.classList.contains("robo-state-" + state)) {
+          stage.classList.remove("robo-state-" + state);
+        }
+      }, autoResetMs);
+    }
+  }
+
+  function resetRobotMood() {
+    clearTimeout(robotMoodTimer);
+    clearTimeout(robotClickDecayTimer);
+    robotClickCount = 0;
+    robotIsAngry = false;
+    setRobotState("idle");
+  }
+
+  function handleRobotClick() {
+    clearTimeout(robotClickDecayTimer);
+    robotClickCount++;
+
+    // Continuous clicking (4+ clicks) → angry! Pink cheeks vanish!
+    if (robotClickCount >= 4) {
+      robotIsAngry = true;
+      setRobotState("angry");
+      return;
+    }
+
+    // First 1–3 clicks → laughs with pink cheeks
+    robotIsAngry = false;
+    setRobotState("laugh", 1700);
+
+    // If user pauses clicking for 2.6s, reset click streak
+    robotClickDecayTimer = setTimeout(() => {
+      if (!robotIsAngry) robotClickCount = 0;
+    }, 2600);
+  }
+
+  function clearRobotPeekTimers() {
+    clearTimeout(robotPeekTimer);
+    clearTimeout(robotPeekStepTimer);
+    clearTimeout(robotPeekHideTimer);
+  }
+
+  function hideDockRobot() {
+    clearRobotPeekTimers();
+    const dock = document.getElementById("ai-btn-robot-dock");
+    const btn = document.getElementById("ai-toggle-btn");
+    if (dock) dock.classList.remove("is-peeking", "is-rising", "is-sitting", "mini-wave");
+    if (btn) btn.classList.remove("btn-lid-open");
+  }
+
+  function scheduleRobotPeek() {
+    clearRobotPeekTimers();
+    const box = document.getElementById("ai-chat-box");
+    if (box && box.style.display === "flex") return;
+
+    // Random 15 to 30 seconds
+    const delay = Math.floor(Math.random() * (30000 - 15000 + 1)) + 15000;
+    robotPeekTimer = setTimeout(() => {
+      const chatBox = document.getElementById("ai-chat-box");
+      if (document.hidden || (chatBox && chatBox.style.display === "flex")) {
+        scheduleRobotPeek();
+        return;
+      }
+
+      const dock = document.getElementById("ai-btn-robot-dock");
+      const btn = document.getElementById("ai-toggle-btn");
+      if (!dock || !btn) return;
+
+      btn.classList.add("btn-lid-open");
+      const willSitOut = Math.random() < 0.5;
+
+      if (!willSitOut) {
+        // Animation A: Peek out of the AI box, look left/right, then tuck back in
+        dock.classList.add("is-peeking");
+        robotPeekHideTimer = setTimeout(() => {
+          dock.classList.remove("is-peeking");
+          btn.classList.remove("btn-lid-open");
+          scheduleRobotPeek();
+        }, 3200);
+      } else {
+        // Animation B: Rise out, sit on top of the Ask Campus AI button, wave, then go back inside
+        dock.classList.add("is-rising");
+        robotPeekStepTimer = setTimeout(() => {
+          dock.classList.remove("is-rising");
+          dock.classList.add("is-sitting", "mini-wave");
+          setTimeout(() => dock.classList.remove("mini-wave"), 2000);
+        }, 620);
+
+        robotPeekHideTimer = setTimeout(() => {
+          dock.classList.remove("is-sitting", "mini-wave");
+          dock.classList.add("is-rising");
+          setTimeout(() => {
+            dock.classList.remove("is-rising");
+            btn.classList.remove("btn-lid-open");
+            scheduleRobotPeek();
+          }, 550);
+        }, 8500);
+      }
+    }, delay);
+  }
+
+  function openChatFromRobot() {
+    const box = document.getElementById("ai-chat-box");
+    if (box && box.style.display !== "flex") {
+      toggleAI();
+    }
+  }
+
   function toggleAI() {
     const box = document.getElementById("ai-chat-box");
-    box.style.display = (box.style.display === "flex") ? "none" : "flex";
+    const opening = box.style.display !== "flex";
+    box.style.display = opening ? "flex" : "none";
+
+    if (opening) {
+      hideDockRobot();
+      resetRobotMood(); // Always back to calm/normal on reopen
+      setRobotState("wave", 1600);
+    } else {
+      scheduleRobotPeek();
+    }
   }
+
+  // Start the first 15–30s idle peek/sit timer on page load
+  window.addEventListener("DOMContentLoaded", () => {
+    scheduleRobotPeek();
+  });
 
   function quickAsk(text) {
     document.getElementById("ai-input").value = text;
@@ -2633,39 +4837,105 @@
     return id;
   }
 
+  function cleanDirectionText(text) {
+    return (text || "")
+      .replace(/[.?!,]+$/g, " ")
+      .replace(/\b(humko|mujhe|mujhko|hume|humein|i\s+want\s+to|want\s+to|take\s+me|show\s+me|how\s+to|how\s+do\s+i|please|pls|bhai|yaar|grom|go|reach|get|walk|route|directions?|path|navigate|start(?:ing)?|ja+na|ja+ne|jaaye|jaye|jayen|jaunga|jaungi|pahu?n?chna|pahuchna|tak|ka\s+rasta|ka\s+raasta|rasta|raasta|kaise|kidhar|kaha|kahan|hai|hain|batao|btao|bata|dikhao|dikha|chalo|chalna)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function extractRouteQuery(rawQuery) {
+    let q = (rawQuery || "").trim().replace(/[.?!]+$/g, "").trim();
+    if (!q) return null;
+
+    // Strip common leading English/Hinglish intent phrases
+    let prev;
+    do {
+      prev = q;
+      q = q.replace(/^(?:please|pls|bhai|yaar|humko|mujhe|mujhko|hume|humein|i\s+want\s+to\s+(?:go|grom|reach|get|walk|navigate)|want\s+to\s+(?:go|grom|reach|get)|take\s+me|show\s+(?:me\s+)?(?:the\s+)?(?:directions?|route|way|path)|how\s+(?:to|do\s+i|can\s+i)\s+(?:go|grom|reach|get)|give\s+(?:me\s+)?(?:directions?|route)|directions?|route|navigate|guide\s+me|start(?:ing)?(?:\s+at)?|ja+na\s+hai|jana\s+hai)\s+/i, "").trim();
+    } while (q !== prev);
+
+    let fromRaw = "";
+    let toRaw = "";
+    let m;
+
+    // 1. "from B-202 to C-101"
+    if ((m = q.match(/^from\s+(.+?)\s+\bto\b\s+(.+)$/i))) {
+      fromRaw = m[1]; toRaw = m[2];
+    }
+    // 2. "to C-101 from B-202"
+    else if ((m = q.match(/^to\s+(.+?)\s+\bfrom\b\s+(.+)$/i))) {
+      toRaw = m[1]; fromRaw = m[2];
+    }
+    // 3. Trailing Hinglish "se": "HOD cabin jaana hai B-201 se"
+    else if ((m = q.match(/^(.+?)\s+\bse\b(?:\s+(?:ja+na|ja+ne|jaaye|jaye|pahu?n?chna|pahuchna|tak|kaise|rasta|raasta|hai|hain|batao|dikhao|please|pls))*$/i))) {
+      const beforeSe = m[1].trim();
+      const splitVerb = beforeSe.match(/^(.+?)\s+(?:ja+na|ja+ne|jaaye|jaye|pahu?n?chna|pahuchna|tak|ka\s+rasta|ka\s+raasta|go|reach|get|to)(?:\s+(?:hai|hain|h))?\s+(.+)$/i);
+      if (splitVerb) {
+        toRaw = splitVerb[1];
+        fromRaw = splitVerb[2];
+      }
+    }
+    // 4. Middle Hinglish "se": "B-202 se C-101" / "B-201 se HOD cabin jaana hai"
+    else if ((m = q.match(/^(.+?)\s+\bse\b\s+(.+)$/i))) {
+      fromRaw = m[1]; toRaw = m[2];
+    }
+    // 5. "C-101 from B-202"
+    else if ((m = q.match(/^(.+?)\s+\bfrom\b\s+(.+)$/i))) {
+      toRaw = m[1]; fromRaw = m[2];
+    }
+    // 6. "B-202 to C-101"
+    else if ((m = q.match(/^(.+?)\s+\bto\b\s+(.+)$/i))) {
+      fromRaw = m[1]; toRaw = m[2];
+    }
+
+    const fromClean = cleanDirectionText(fromRaw);
+    const toClean = cleanDirectionText(toRaw);
+
+    if (fromClean.length < 2 || toClean.length < 2) return null;
+    return { from: fromClean, to: toClean };
+  }
+
   function findLocalMatches(query) {
-    const lower = query.toLowerCase();
+    const lower = (query || "").toLowerCase().replace(/\b([abc])\s+(\d{2,3})\b/gi, "$1$2");
     const wantsPerson = /\b(mam|ma'am|madam|sir|dr|mr|ms|miss|teacher|faculty|prof|professor|hod|wali|wale|padhate|padhati|teaches)\b/.test(lower);
     const wantsLab = /\b(lab|laboratory|workshop)\b/.test(lower);
 
     const cleaned = lower
-      .replace(/\b(where|is|the|for|to|find|show|me|please|who|teaches|subject|mam|ma'am|madam|sir|dr|mr|ms|miss|cabin|room|office|ka|ki|ke|kaha|kahan|hai|jana|kidhar|wali|wale|teacher|faculty|prof|professor|padhate|padhati)\b/g, " ")
+      .replace(/\b(where|is|the|for|to|from|find|show|me|please|who|teaches|subject|mam|ma'am|madam|sir|dr|mr|ms|miss|office|ka|ki|ke|ko|se|tak|kaha|kahan|hai|hain|jana|jaana|jaane|jaye|jaaye|kidhar|wali|wale|teacher|faculty|prof|professor|padhate|padhati|humko|mujhe|mujhko|hume|humein|rasta|raasta|batao|btao|dikhao|grom|go|reach|route|directions?)\b/g, " ")
       .replace(/\s+/g, " ")
       .trim();
 
     if (cleaned.length < 2) return [];
 
+    const compactQuery = cleaned.replace(/[\s-]+/g, "");
     const words = cleaned.split(" ").filter(w => w.length >= 2);
     const scored = [];
 
     for (const item of CAMPUS_DIRECTORY) {
-      const nameLower = item.name.toLowerCase();
+      const nameLower = (item.name || "").toLowerCase();
       const aliasLower = (item.aliases || "").toLowerCase();
       const roleLower = (item.role || "").toLowerCase();
-      const combined = `${nameLower} ${aliasLower} ${roleLower}`;
+      const catLower = (item.cat || "").toLowerCase();
+      const combined = `${nameLower} ${aliasLower} ${roleLower} ${catLower}`;
+      const nameCompact = nameLower.replace(/[\s-]+/g, "");
+      const combinedCompact = combined.replace(/[\s-]+/g, "");
 
       let score = 0;
-      if (nameLower === cleaned) score += 20;
+      if (nameLower === cleaned) score += 25;
+      if (compactQuery.length >= 2 && nameCompact === compactQuery) score += 30;
 
       for (const w of words) {
+        const wCompact = w.replace(/[\s-]+/g, "");
         const wordRegex = new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
         if (wordRegex.test(combined)) score += 8;
-        else if (combined.includes(w)) score += 4;
+        else if (combined.includes(w) || (wCompact.length >= 2 && combinedCompact.includes(wCompact))) score += 5;
       }
 
       if (score > 0) {
-        const isPerson = item.cat.includes("Faculty") || item.cat.includes("HOD") || item.cat.includes("Admin");
-        const isLab = item.cat.includes("Lab") || item.cat.includes("Workshop");
+        const isPerson = catLower.includes("faculty") || catLower.includes("hod") || catLower.includes("admin");
+        const isLab = catLower.includes("lab") || catLower.includes("workshop");
         if (wantsPerson && isPerson) score += 18;
         if (wantsLab && isLab) score += 18;
         scored.push({ item, score });
@@ -2682,6 +4952,198 @@
     return scored.filter(s => s.score >= minAcceptable).slice(0, 6).map(s => s.item);
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function detectHinglish(text) {
+    if (!text) return false;
+    // Devanagari script counts as Hindi/Hinglish
+    if (/[\u0900-\u097F]/.test(text)) return true;
+    const hinglishRegex = /\b(kaise|kaisa|kaisi|kya|kahan|kaha|kidhar|kab|kyun|kyu|kaun|kon|kitna|kitne|kitni|kisne|mujhe|mujhko|humko|hume|humein|apna|apni|apne|mera|meri|mere|tera|tumhara|aap|aapka|aapki|tum|yeh|ye|woh|wo|hain|hai|hota|hoti|hote|kare|karein|karu|karun|karna|karni|karke|karo|sakte|sakta|sakti|batao|btao|bata|bataye|dikhao|dikha|chalega|chalu|chalta|nahi|nhi|naa|mat|acha|accha|theek|thik|shukriya|dhanyawad|namaste|namaskar|haan|han|bahut|thoda|abhi|phir|fir|lekin|agar|waise|matlab|kuch|koi|sab|raha|rahi|rahe|jana|jaana|rasta|raasta|wali|wale|wala|padhate|padhati|barish|baarish|raat|din|barf|thand|yaar|bhai|samajh|samjhao|madad|zaroor|kaam|mein|band|banaya|banayi|banao|chahiye|milega|milegi|milta|milti|pata|bina|sirf|jaise|kyuki|kyunki|isse|uske|iske|bare|mast|badhiya|badiya|seedhi|sidhi|shikayat|sujhav|bolkar|bolke|awaz|aawaz|bijli)\b/i;
+    return hinglishRegex.test(text);
+  }
+
+  function findAppHelpReply(question, isHinglish) {
+    const q = (question || "").trim();
+    const lower = q.toLowerCase();
+    const isShortChat = q.length <= 32 && !/\b(where|room|lab|cabin|hall|gate|washroom|library|cafe|kaha|kahan|from|to|se)\b/i.test(lower);
+    const hasHelpDesk = /\bhelp\s*desk\b/i.test(lower);
+
+    // 1. Small talk & identity
+    if (/\b(who\s+are\s+you|what\s+(is|are)\s+you|your\s+name|tum\s+kaun|aap\s+kaun|kaun\s+ho|naam\s+kya)\b/i.test(lower)) {
+      return isHinglish
+        ? `Main <b>UIT Prayagraj Campus AI Guide</b> hoon! 🤖<br>Mujhse rooms/teachers dhundho, <b>From → To</b> route lo, ya is app ke kisi bhi feature ke baare mein pucho!` +
+          `<div class="suggestion-pills">` +
+          `<button class="pill-btn" onclick="quickAsk('Ye app kaise use kare')">App kaise use kare?</button>` +
+          `<button class="pill-btn" onclick="quickAsk('B-202 to C-101')">B-202 → C-101</button>` +
+          `<button class="pill-btn" onclick="quickAsk('Dark mode kaise on kare')">Dark mode?</button>` +
+          `</div>`
+        : `I'm the <b>UIT Prayagraj Campus AI Guide</b>! 🤖<br>Ask me to find rooms/teachers, set a <b>From → To</b> route, or explain any feature of this app!` +
+          `<div class="suggestion-pills">` +
+          `<button class="pill-btn" onclick="quickAsk('How does this app work?')">How app works</button>` +
+          `<button class="pill-btn" onclick="quickAsk('B-202 to C-101')">B-202 → C-101</button>` +
+          `<button class="pill-btn" onclick="quickAsk('How does dark mode work?')">Dark mode?</button>` +
+          `</div>`;
+    }
+
+    if (isShortChat && /\b(hi|hello|hey|hii+|namaste|namaskar|hola|good\s+(morning|afternoon|evening)|kaise\s+ho|kya\s+haal|how\s+are\s+you)\b/i.test(lower)) {
+      return isHinglish
+        ? `Namaste! 😊 Main bilkul badhiya hoon. Bataiye—kahan jana hai, ya app ke kisi feature ke baare mein jaanna hai?` +
+          `<div class="suggestion-pills">` +
+          `<button class="pill-btn" onclick="quickAsk('Kya kar sakte ho')">Kya kar sakte ho?</button>` +
+          `<button class="pill-btn" onclick="quickAsk('Chemistry wali mam')">Chemistry wali mam</button>` +
+          `<button class="pill-btn" onclick="quickAsk('Ice mode kya hai')">Ice mode?</button>` +
+          `</div>`
+        : `Hello! 😊 Doing great—where would you like to go on campus, or what feature can I explain?` +
+          `<div class="suggestion-pills">` +
+          `<button class="pill-btn" onclick="quickAsk('What can you do?')">What can you do?</button>` +
+          `<button class="pill-btn" onclick="quickAsk('B-202 to C-101')">B-202 → C-101</button>` +
+          `<button class="pill-btn" onclick="quickAsk('What is ice mode?')">Ice mode?</button>` +
+          `</div>`;
+    }
+
+    if (isShortChat && /\b(thanks?|thank\s+you|shukriya|dhanyawad|thx|ty)\b/i.test(lower)) {
+      return isHinglish
+        ? `Koi baat nahi! 😊 Aur kuch dhundhna ho ya puchna ho to bina jhijhak batao!`
+        : `You're welcome! 😊 Let me know anytime you need a room, route, or help with the app!`;
+    }
+
+    if (isShortChat && /\b(bye|goodbye|alvida|see\s+you)\b/i.test(lower)) {
+      return isHinglish
+        ? `Bye! Campus ghoomne mein kabhi bhi madad chahiye ho to wapas aa jana! 👋`
+        : `Goodbye! Come back anytime you need help navigating UIT Prayagraj! 👋`;
+    }
+
+    if (isShortChat && /\b(nice|cool|awesome|great|amazing|mast|badhiya|badiya|op|superb)\b/i.test(lower)) {
+      return isHinglish
+        ? `Shukriya! 😄 Aur cool cheezein try karo—jaise upar Sun/Moon icon pe click karke <b>Night & Rain mode</b> ya 10 second wait karke <b>Ice Mode</b>! ❄️`
+        : `Glad you like it! 😄 Try clicking the Sun/Moon icon for <b>Night & Rain mode</b>, or wait 10 seconds idle to see <b>Ice Mode</b>! ❄️`;
+    }
+
+    // 2. Ice Mode / Penguins / Frost Easter Egg
+    if (/\b(ice\s*mode|frost|penguins?|winter|hockey|skaters?|fishing|freeze|freezing|barf|thand|snow(flakes?)?)\b/i.test(lower)) {
+      return isHinglish
+        ? `❄️ <b>Ice Mode (Winter Easter Egg):</b> Agar aap 10 seconds tak app use nahi karte, to poori screen par barf jam jati hai aur <b>penguins, ice fishing, skaters aur mini hockey</b> ki animation chalti hai!<br>Mouse hilate hi ya screen tap karte hi ice pighal jati hai. (Owner aur Dev isse <b>Manage → Features</b> se ON/OFF kar sakte hain.)`
+        : `❄️ <b>Ice Mode (Winter Easter Egg):</b> If you stay idle for 10 seconds, frost creeps across the screen with cycling scenes of <b>penguins, ice fishing, figure skaters, and mini hockey</b>!<br>Move or tap anywhere to melt it instantly. (Owners & Devs can toggle it in <b>Manage → Features</b>.)`;
+    }
+
+    // 3. Dark Mode, Night, Rain, Batman, Superman, Darkness Slider, Lightning
+    if (/\b(dark\s*mode|night\s*mode|light\s*mode|day\s*mode|darkness|brightness|moon|sun|celestial|rain(ing)?|barish|baarish|batman|superman|lightning|bijli|raat)\b/i.test(lower)) {
+      return isHinglish
+        ? `🌙 <b>Day / Night & Weather Mode:</b> Upar right mein <b>Sun / Moon icon</b> par click karo:<br>• <b>1st click:</b> Night Mode (Moon + stars + Batman)<br>• <b>2nd click:</b> Barish (Rain) shuru<br>• <b>3rd click:</b> Day Mode wapas (Sun + Superman)<br><b>Settings → Dark Mode Darkness</b> slider se aap level 1 se 5 tak darkness adjust kar sakte ho!<br><button class="map-jump-btn" onclick="toggleDarkModeDirect()">🌙 Dark Mode Toggle Karo</button>`
+        : `🌙 <b>Day / Night & Weather Mode:</b> Click the <b>Sun / Moon icon</b> in the top-right bar:<br>• <b>1st click:</b> Night Mode (Moon + stars + Batman)<br>• <b>2nd click:</b> Starts Rain on the skyline<br>• <b>3rd click:</b> Back to Day Mode (Sun + Superman)<br>You can also adjust <b>Darkness Level 1–5</b> inside <b>Settings</b>!<br><button class="map-jump-btn" onclick="toggleDarkModeDirect()">🌙 Toggle Dark Mode</button>`;
+    }
+
+    // 4. Credits / Developers / Founders / Who made this app
+    if (/\b(credits?|founders?|developers?|made\s+(this|the)\s+(app|map|site|website)|created\s+(this|the)\s+(app|map)|built\s+(this|the)\s+(app|map)|who\s+(made|built|created|owns)|kisne\s+banay?a|banaya\s+hai|owners?\s+of|app\s+owner)\b/i.test(lower)) {
+      return isHinglish
+        ? `👑 Ye app banaya hai <b>United Campus Team</b> ne:<br>1. Shreyas Tripathi (Founder & Lead Dev)<br>2. Shreyansh Jaiswal<br>3. Shivendra Singh<br>4. Siddharth Yadav<br>5. Sagar Kumar Bhartiya<br>Details <b>Settings → Credits</b> mein dekh sakte ho!<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Credits Dekho</button>`
+        : `👑 This app was built by the <b>United Campus Team</b>:<br>1. Shreyas Tripathi (Founder & Lead Dev)<br>2. Shreyansh Jaiswal<br>3. Shivendra Singh<br>4. Siddharth Yadav<br>5. Sagar Kumar Bhartiya<br>Check <b>Settings → Credits</b> for details!<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Open Credits</button>`;
+    }
+
+    // 5. Nail Easter Egg / Settings
+    if (/\b(nail|keel|kheel|hammer|easter\s*egg|secret)\b/i.test(lower)) {
+      return isHinglish
+        ? `🤫 <b>Secret Easter Egg!</b> <b>Settings</b> kholo aur title ke paas wale <b>3D nail (keel)</b> ko baar-baar click karo—tun-tun sound aayega aur kuch clicks ke baad woh gir jayegi! Ek baar 10 sec idle rakh kar <b>Ice Mode</b> aur <b>Night Mode lightning</b> bhi try karna! 😄<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Settings Kholo</button>`
+        : `🤫 <b>Secret Easter Egg!</b> Open <b>Settings</b> and keep clicking the <b>3D nail</b> next to the title—it makes a metallic sound and eventually falls out! Also try <b>Night Mode</b> (lightning + Batman) and waiting 10s idle for <b>Ice Mode</b>! 😄<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Open Settings</button>`;
+    }
+
+    if (/\b(settings?)\b/i.test(lower)) {
+      return isHinglish
+        ? `⚙️ Top-right mein <b>Settings</b> button se aap:<br>• Developers ke credits dekh sakte ho<br>• <b>Dark Mode Darkness (Level 1–5)</b> aur ON/OFF set kar sakte ho<br>• Login ho to <b>Suggestions / Complaints</b> bhej sakte ho<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Settings Kholo</button>`
+        : `⚙️ In the top-right <b>Settings</b> menu, you can:<br>• View owner & developer credits<br>• Adjust <b>Dark Mode Darkness (Level 1–5)</b> and toggle Dark Mode<br>• Open <b>Suggestions / Complaints</b> (when signed in)<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Open Settings</button>`;
+    }
+
+    // 6. Voice Search / Microphone
+    if (/\b(voice|mic|microphone|speak|bol\s*kar|bolke|awaz|aawaz|speech)\b/i.test(lower)) {
+      return isHinglish
+        ? `🎤 <b>Voice Search:</b> Chat box mein mic icon par tap karo aur English ya Hinglish mein bolo—jaise <i>"Dipti mam cabin"</i> ya <i>"B-202 se C-101 jana hai"</i>!<br>Chrome ya Edge best kaam karta hai aur mic permission allow karni hogi.<br><button class="map-jump-btn" onclick="startVoiceSearch()">🎤 Mic Try Karo</button>`
+        : `🎤 <b>Voice Search:</b> Tap the mic button inside this chat box and speak in English or Hinglish—for example, <i>"Dipti mam cabin"</i> or <i>"B-202 to C-101"</i>!<br>Works best in Chrome or Edge with microphone permission allowed.<br><button class="map-jump-btn" onclick="startVoiceSearch()">🎤 Try Voice Search</button>`;
+    }
+
+    // 7. Share Room Link
+    if (/\b(share|link|url|bhej|bhejna|copy\s+link)\b/i.test(lower)) {
+      return isHinglish
+        ? `🔗 <b>Share Room Link:</b> Jab aap koi room search karte ho, to bottom-left mein <b>"Share ..."</b> pill button dikhta hai. Uspe click karo—exact location ka link copy ho jayega jise kisi ko bhi bhej sakte ho!`
+        : `🔗 <b>Share Room Link:</b> After searching or selecting a room, a <b>"Share ..."</b> pill appears at the bottom-left. Tap it to copy a direct link that opens the map straight to that location!`;
+    }
+
+    // 8. Stairs / Elevator / Switching Floors
+    if (/\b(stairs?|seedhi|sidhi|elevator|lift|multi[\s-]?floor|change\s+floor|switch\s+floor|floor\s+kaise|floor\s+change|dusre\s+floor|doosre\s+floor|alag\s+floor)\b/i.test(lower)) {
+      return isHinglish
+        ? `🪜 <b>Multi-floor Directions:</b> Jab route do alag floors par hota hai, to top-right corner mein golden reminder aata hai: <b>"Click on the Stairs/Elevator to Progress"</b>. Map ke andar dikh rahe stairs/elevator icon ya floor selector pe click karke agla floor dekho! Reminder click karne par band ho jata hai.`
+        : `🪜 <b>Multi-floor Directions:</b> On cross-floor routes, a golden reminder appears in the top-right corner: <b>"Click on the Stairs/Elevator to Progress"</b>. Tap the stairs/elevator icon or floor switcher inside the map to view the next floor! You can also click the reminder to dismiss it.`;
+    }
+
+    // 9. Feedback / Suggestions / Complaints
+    if (/\b(feedback|complaints?|shikayat|suggestions?|sujhav|report\s+(a\s+)?(bug|issue|problem)|bug)\b/i.test(lower)) {
+      const canOpen = Boolean(getEffectiveUser() && getEffectiveUser().role !== "guest");
+      return isHinglish
+        ? `💬 <b>Suggestions / Complaints:</b> Gmail se Sign In karke <b>Settings → Suggestions / Complaints</b> mein apna message bhej sakte ho. Owner/Dev/Admin wahin reply bhi karte hain!<br><button class="map-jump-btn" onclick="${canOpen ? "openFeedbackModal()" : "openAuthModal()"}">${canOpen ? "💬 Feedback Kholo" : "👤 Pehle Sign In Karo"}</button>`
+        : `💬 <b>Suggestions / Complaints:</b> Sign in with Gmail, then open <b>Settings → Suggestions / Complaints</b> to submit ideas or report issues. Staff reply right inside that panel!<br><button class="map-jump-btn" onclick="${canOpen ? "openFeedbackModal()" : "openAuthModal()"}">${canOpen ? "💬 Open Feedback" : "👤 Sign In First"}</button>`;
+    }
+
+    // 10. Sign In / Register / OTP / Nickname / Logout
+    if (/\b(sign\s*in|log\s*in|login|sign\s*up|signup|register|registration|account|otp|password|gmail|nick\s*name|nickname|log\s*out|logout|profile)\b/i.test(lower)) {
+      return isHinglish
+        ? `👤 <b>Account & OTP:</b> Top-right mein <b>Guest • Sign In</b> par click karo. <b>Register</b> mein apna <code>@gmail.com</code> dalo—aapko <b>6-digit OTP</b> email par milega (5 min valid).<br>Login ke baad profile se apna custom <b>Display Nickname</b> bhi set kar sakte ho!<br><button class="map-jump-btn" onclick="openAuthModal()">👤 Sign In / Profile Kholo</button>`
+        : `👤 <b>Account & OTP:</b> Click <b>Guest • Sign In</b> at the top-right. Under <b>Register</b>, enter your <code>@gmail.com</code> address to receive a <b>6-digit OTP</b> (valid for 5 minutes).<br>Once logged in, you can also set a custom <b>Display Nickname</b> in your profile!<br><button class="map-jump-btn" onclick="openAuthModal()">👤 Open Sign In / Profile</button>`;
+    }
+
+    // 11. Manage Panel / Roles / Features / Greeting Box / Maintenance / Ban
+    if (/\b(manage\s*(panel|modal|menu|campus)|greeting\s*box|features?\s*(menu|tab)|maintenance|traffic\s*light|ban\s+user|blacklist|unblock|make\s+admin|promote|roles?|permissions?)\b/i.test(lower)) {
+      const staff = isStaffMember();
+      return (isHinglish
+        ? `🛠️ <b>Manage Panel & Roles:</b> Ye menu sirf <b>Owner, Dev aur Admin</b> ko dikhta hai:<br>• <b>Cabins & Rooms:</b> Rooms aur top slider groups add/edit/remove karo (live Firebase sync).<br>• <b>Admins & Users:</b> Team roles manage karo aur Gmail blacklist/unblock karo.<br>• <b>Features:</b> Admin ko <b>Greeting Box</b> milta hai; Owner/Dev ko <b>Greeting Box + Lightning Button + Ice Mode</b>.<br>• <b>Maintenance (Owner/Dev):</b> 3D traffic light (Red/Yellow/Green).`
+        : `🛠️ <b>Manage Panel & Roles:</b> Visible only to <b>Owner, Dev, and Admin</b>:<br>• <b>Cabins & Rooms:</b> Add, edit, or delete rooms & slider groups (synced live via Firebase).<br>• <b>Admins & Users:</b> Manage team roles and ban/unblock Gmail accounts.<br>• <b>Features:</b> Admins see <b>Greeting Box</b>; Owners/Devs see <b>Greeting Box + Lightning Button + Ice Mode</b>.<br>• <b>Maintenance (Owner/Dev):</b> 3D traffic light (Red/Yellow/Green).`) +
+        (staff ? `<br><button class="map-jump-btn" onclick="openManageModal()">🛠️ Open Manage</button>` : ``);
+    }
+
+    // 12. Keyboard Shortcut
+    if (/\b(shortcuts?|ctrl\s*\+?\s*k|slash\s+key|keyboard)\b/i.test(lower)) {
+      return isHinglish
+        ? `⌨️ <b>Keyboard Shortcuts:</b><br>• <code>/</code> ya <code>Ctrl + K</code> dabao → Search bar seedha focus ho jayega!<br>• <code>Esc</code> dabao → Search dropdown band ho jayega!`
+        : `⌨️ <b>Keyboard Shortcuts:</b><br>• Press <code>/</code> or <code>Ctrl + K</code> → Focus the search bar instantly!<br>• Press <code>Esc</code> → Close the search dropdown!`;
+    }
+
+    // 13. Category Chips / Groups / Slider
+    if (/\b(chips?|categor(y|ies)|groups?|slider|filter)\b/i.test(lower)) {
+      return isHinglish
+        ? `📂 Header ke neeche jo <b>category chip slider</b> hai, uspe click karke aap saare <b>Faculty Cabins, Labs, Offices, Halls, Washrooms, Medical</b> aur <b>Gates/Parking</b> ek sath dekh sakte ho. Arrows <code>‹ ›</code> ya mouse wheel se slide karo!<br>Owner/Dev/Admin <b>Manage</b> se naye groups bhi bana sakte hain.`
+        : `📂 Use the <b>category chip slider</b> below the header to filter <b>Faculty Cabins, Labs, Offices, Halls, Washrooms, Medical</b>, and <b>Gates/Parking</b>. Scroll with the <code>‹ ›</code> arrows or mouse wheel!<br>Staff can add or remove groups inside <b>Manage</b>.`;
+    }
+
+    // 14. Reset View / Main Gate button
+    if (/\b(reset\s*(view|map)?|clear\s*(search|map)|overview|start\s+from\s+main\s+gate|main\s+gate\s+button)\b/i.test(lower)) {
+      return isHinglish
+        ? `🔄 <b>Reset View</b> button (chip bar mein) ya search bar ka <code>×</code> button map ko default Campus Overview par wapas le aata hai.<br><b>Start from Main Gate</b> button seedha <b>Main Gate 1</b> dikhata hai!<br><button class="map-jump-btn" onclick="startFromMainGate()">🚪 Main Gate 1</button> <button class="map-jump-btn" onclick="resetCampusMap()">🔄 Reset View</button>`
+        : `🔄 Tap <b>Reset View</b> in the chip bar (or <code>×</code> in search) to return to the Campus Overview.<br>Tap <b>Start from Main Gate</b> to jump straight to <b>Main Gate 1</b>!<br><button class="map-jump-btn" onclick="startFromMainGate()">🚪 Main Gate 1</button> <button class="map-jump-btn" onclick="resetCampusMap()">🔄 Reset View</button>`;
+    }
+
+    // 15. General "How this app works" / Tour / What can you do / Help
+    if (!hasHelpDesk && /\b(tutorial|tour|how\s+(to\s+use|does\s+(this|the)\s+(app|map)\s+work|it\s+works)|what\s+(can\s+you\s+do|is\s+this\s+app)|tell\s+me\s+about\s+(this\s+)?app|kaise\s+use|kaise\s+kaam|kya\s+kar\s+sakte|features?|is\s+app\s+ke\s+bare|app\s+kaise|help|madad)\b/i.test(lower)) {
+      return isHinglish
+        ? `🎓 <b>UIT Prayagraj Campus Map — Quick Guide:</b><br>• <b>Search:</b> Upar search bar (ya <code>/</code> key) se room/teacher dhundho.<br>• <b>Groups:</b> Chip slider se Labs, Cabins, Washrooms filter karo.<br>• <b>AI Routes:</b> Mujhse <i>"B-202 to C-101"</i> ya <i>"humko HOD cabin jaana hai B-201 se"</i> bolo—type ya 🎤 mic se!<br>• <b>Extras:</b> Sun/Moon se Day/Night/Rain mode, bottom-left se Share Link, Settings se Darkness Slider & Feedback, aur 10s idle par <b>Ice Mode</b>! ❄️<br><button class="map-jump-btn" onclick="startTutorial()">🧭 4-Step Tour Shuru Karo</button>`
+        : `🎓 <b>UIT Prayagraj Campus Map — Quick Guide:</b><br>• <b>Search:</b> Find any room, lab, or teacher from the top bar (or press <code>/</code>).<br>• <b>Groups:</b> Use the chip slider to filter Labs, Cabins, Washrooms & more.<br>• <b>AI Routes:</b> Type or speak (🎤) <i>"B-202 to C-101"</i> or <i>"humko HOD cabin jaana hai B-201 se"</i>!<br>• <b>Extras:</b> Sun/Moon for Day/Night/Rain, Share Room Link, Darkness Slider & Feedback in Settings, plus <b>Ice Mode</b> after 10s idle! ❄️<br><button class="map-jump-btn" onclick="startTutorial()">🧭 Start 4-Step Tour</button>`;
+    }
+
+    return null;
+  }
+
+  let aiChatHistory = [];
+
+  function formatAiText(raw) {
+    return escapeHtml(raw)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/\*(.+?)\*/g, "<i>$1</i>")
+      .replace(/\n/g, "<br>");
+  }
+
   async function askCampusAI() {
     const input = document.getElementById("ai-input");
     const sendBtn = document.getElementById("ai-send-btn");
@@ -2689,89 +5151,235 @@
 
     if (!question || isWaiting) return;
 
-    addMsg(question, "msg-user");
+    const isHinglish = detectHinglish(question);
+if (!robotIsAngry) {
+      const isHelloOrBye = /\b(hi|hello|hey|hii+|namaste|namaskar|hola|good\s+(morning|afternoon|evening)|bye|goodbye|alvida)\b/i.test(question);
+      setRobotState(isHelloOrBye ? "wave" : "nod", isHelloOrBye ? 2600 : 1500);
+    }
+    const hasGeminiKey = Boolean(GEMINI_API_KEY && GEMINI_API_KEY !== "PASTE_YOUR_GEMINI_API_KEY_HERE");
+    addMsg(escapeHtml(question), "msg-user");
     input.value = "";
 
-    const matches = findLocalMatches(question);
-    if (matches.length === 1) {
-      const m = matches[0];
+    // 1. Always handle instant FROM → TO route commands first
+    const route = extractRouteQuery(question);
+    if (route) {
+      const fromMatches = findLocalMatches(route.from);
+      const toMatches = findLocalMatches(route.to);
+
+      if (fromMatches.length > 0 && toMatches.length > 0) {
+        const fromItem = fromMatches[0];
+        const toItem = toMatches[0];
+
+        if (fromItem.name === toItem.name) {
+          addMsg(
+            isHinglish
+              ? `Start aur destination dono <b>${fromItem.name}</b> hi lag rahe hain! Koi alag starting room ya destination bataiye.`
+              : `Both start and destination matched <b>${fromItem.name}</b>! Please mention two different locations.`,
+            "msg-ai"
+          );
+          return;
+        }
+
+        focusDirectionsOnMap(fromItem.name, toItem.name);
+
+        let altHtml = "";
+        const altFrom = fromMatches.slice(1, 3);
+        const altTo = toMatches.slice(1, 3);
+        if (altFrom.length > 0 || altTo.length > 0) {
+          const altLabel = isHinglish ? "Kya aapka matlab koi aur tha?" : "Did you mean another match?";
+          altHtml = `<div style="margin-top:8px; font-size:11.5px; color:#cbd5e1;">${altLabel}</div><div class="suggestion-pills">` +
+            altTo.map(m => `<button class="pill-btn" onclick="focusDirectionsOnMap('${escapeJsAttr(fromItem.name)}', '${escapeJsAttr(m.name)}')">→ ${m.name}</button>`).join("") +
+            altFrom.map(m => `<button class="pill-btn" onclick="focusDirectionsOnMap('${escapeJsAttr(m.name)}', '${escapeJsAttr(toItem.name)}')">From ${m.name}</button>`).join("") +
+            `</div>`;
+        }
+
+        const bioHtml = toItem.bio
+          ? `<div class="faculty-card"><div class="faculty-card-role">${toItem.role || toItem.cat}</div><div class="faculty-card-bio">${toItem.bio}</div></div>`
+          : "";
+
+        addMsg(
+          `${isHinglish ? "Route set ho gaya!" : "Route set!"} 🧭<br><b>From:</b> ${fromItem.name}<br><b>To:</b> ${toItem.name}${bioHtml}` +
+          `<button class="map-jump-btn" onclick="focusDirectionsOnMap('${escapeJsAttr(fromItem.name)}', '${escapeJsAttr(toItem.name)}', this)">🧭 ${isHinglish ? "Route Phir Dikhao" : "Show Route Again"}</button>` +
+          altHtml,
+          "msg-ai"
+        );
+        return;
+      }
+    }
+
+    // 2. If Gemini is enabled, only bypass Gemini for SHORT direct location lookups (e.g. "C104", "Electronics lab")
+    const wordCount = question.split(/\s+/).length;
+    const isConversational = /\b(how|why|what|when|which|explain|tell|about|compare|better|feature|features|work|works|use|app|website|dark|night|rain|ice|frost|penguin|batman|superman|nail|secret|easter|egg|settings?|credits?|made|built|otp|login|register|feedback|complaint|share|link|voice|mic|shortcut|tour|tutorial|manage|admin|owner|dev|maintenance|greeting|kaise|kyu|kyun|kya|batao|btao|samjhao|banaya|barf|barish|raat|hi|hello|hey|namaste|thanks?|shukriya|bye)\b/i.test(question);
+    const localMatches = findLocalMatches(question);
+
+    if (wordCount <= 4 && !isConversational && localMatches.length === 1) {
+      const m = localMatches[0];
       focusLocationOnMap(m.name);
       const bioHtml = m.bio
         ? `<div class="faculty-card"><div class="faculty-card-role">${m.role || m.cat}</div><div class="faculty-card-bio">${m.bio}</div></div>`
         : ` (${m.role || m.cat})`;
       addMsg(
-        `Mil gaya! <b>${m.name}</b>${bioHtml}` +
-        `<button class="map-jump-btn" onclick="focusLocationOnMap('${m.name.replace(/'/g, "\\'")}', this)">📍 Show on Map</button>`,
+        `${isHinglish ? "Mil gaya!" : "Found it!"} <b>${m.name}</b>${bioHtml}` +
+        `<button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(m.name)}', this)">📍 ${isHinglish ? "Map pe Dikhao" : "Show on Map"}</button>`,
         "msg-ai"
       );
       return;
-    } else if (matches.length > 1) {
-      const listHtml = matches.map(m =>
+    }
+
+    // 3. Call Gemini FIRST for natural conversation, follow-ups & app questions
+    if (hasGeminiKey) {
+      isWaiting = true;
+      sendBtn.disabled = true;
+if (!robotIsAngry) setRobotState("thinking");
+      const waitId = addMsg(
+        `<span class="thinking-spark">✨</span>` +
+        `<span class="thinking-label">${isHinglish ? "Soch raha hoon" : "Thinking"}</span>` +
+        `<span class="thinking-dots"><span></span><span></span><span></span></span>`,
+        "msg-ai msg-thinking"
+      );
+
+      const directorySummary = CAMPUS_DIRECTORY
+        .map(d => `${d.name}${d.role ? " (" + d.role + ")" : d.cat ? " (" + d.cat + ")" : ""}`)
+        .join("; ");
+
+      const systemGuide =
+        "You are the friendly, warm, witty UIT Prayagraj Campus Map AI Guide. " +
+        "LANGUAGE RULE: If the user writes in English, reply naturally in English. If the user writes in Hinglish/Hindi, reply in natural conversational Hinglish. " +
+        "Answer follow-ups using the conversation history. Keep replies helpful, natural, and concise (usually 2-4 sentences). " +
+        "APP FEATURES YOU KNOW: " +
+        "1) Search bar at top (keyboard shortcuts '/' or 'Ctrl+K', 'Esc' closes dropdown, recent searches, floor pills). " +
+        "2) Category chip slider below header (Faculty Cabins, Labs & Workshop, Offices & HOD, Halls & Library, Washrooms, Medical & Help, Gates/Cafe/Parking, Start from Main Gate 1, Reset View). " +
+        "3) AI From→To directions in English & Hinglish (type or tap mic, e.g. 'B-202 to C-101' or 'humko HOD cabin jaana hai B-201 se'). " +
+        "4) Multi-floor routes show a golden top-right reminder 'Click on the Stairs/Elevator to Progress'. " +
+        "5) Share Room Link pill appears at bottom-left after selecting a room. " +
+        "6) Sun/Moon icon cycles Night Mode (moon, stars, Batman skyline, random lightning) → Rain → Day Mode (sun, Superman). " +
+        "7) Settings menu: Credits (Founder & Lead Dev: Shreyas Tripathi; Co-Developers: Shreyansh Jaiswal, Shivendra Singh, Siddharth Yadav, Sagar Kumar Bhartiya), " +
+        "Dark Mode Darkness slider (Level 1–5) & toggle, secret clickable 3D nail easter egg (falls off with metallic sound), and Suggestions/Complaints (when signed in with Gmail). " +
+        "8) Gmail OTP registration (6-digit OTP valid 5 min) & custom Display Nickname. " +
+        "9) Floating '?' button starts the 4-step tour. " +
+        "10) Manage panel (Owner/Dev/Admin only): add/edit/remove rooms & groups, roles & Gmail ban/unblock; Features tab (Greeting Box for Owner/Dev/Admin; Instant Lightning Button & Ice Mode toggle for Owner/Dev); 3D Traffic Light Maintenance mode (Owner/Dev). " +
+        "11) Ice Mode winter easter egg: after 10 seconds idle, frost creeps over the entire screen with cycling penguins, ice fishing, figure skaters, and mini hockey; move or tap anywhere to melt it. " +
+        "CAMPUS LOCATIONS: [" + directorySummary + "]. " +
+        "When mentioning a specific campus location from the list, use its exact name.";
+
+      aiChatHistory.push({ role: "user", parts: [{ text: question }] });
+      // Keep last 10 turns and ensure history starts with "user"
+      while (aiChatHistory.length > 10) aiChatHistory.shift();
+      while (aiChatHistory.length > 0 && aiChatHistory[0].role !== "user") aiChatHistory.shift();
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemGuide }] },
+            contents: aiChatHistory,
+            generationConfig: { maxOutputTokens: 400 }
+          })
+        });
+
+        clearTimeout(timeoutId);
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const reply = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim() || null;
+
+        if (res.ok && reply) {
+if (!robotIsAngry) {
+            const isGreet = /\b(hi|hello|hey|namaste|bye|goodbye)\b/i.test(question);
+            setRobotState(isGreet ? "wave" : "nod", isGreet ? 2400 : 1500);
+          }
+          aiChatHistory.push({ role: "model", parts: [{ text: reply }] });
+          let finalHtml = formatAiText(reply);
+
+          // Add a "Show on Map" button if Gemini mentioned a real location
+          const mentioned = CAMPUS_DIRECTORY
+            .filter(item => item.name.length >= 3 && reply.toLowerCase().includes(item.name.toLowerCase()))
+            .sort((a, b) => b.name.length - a.name.length)[0];
+
+          if (mentioned) {
+            finalHtml += `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(mentioned.name)}', this)">📍 ${isHinglish ? "Map pe Dikhao:" : "Show on Map:"} ${mentioned.name}</button>`;
+          }
+
+          const waitEl = document.getElementById(waitId);
+          if (waitEl) {
+            waitEl.classList.remove("msg-thinking");
+            waitEl.innerHTML = finalHtml;
+          }
+          const box = document.getElementById("chat-messages");
+          if (box) box.scrollTop = box.scrollHeight;
+          return;
+        }
+
+        // Remove failed user turn and log exact API error for debugging
+        aiChatHistory.pop();
+        console.warn("Gemini API error:", res.status, data);
+      } catch (err) {
+        clearTimeout(timeoutId);
+        aiChatHistory.pop();
+        console.warn("Gemini request failed:", err);
+      } finally {
+        isWaiting = false;
+        sendBtn.disabled = false;
+        const el = document.getElementById(waitId);
+        if (el && el.classList.contains("msg-thinking")) {
+          el.remove();
+        }
+const stageEl = document.getElementById("ai-robot-stage");
+        if (stageEl && stageEl.classList.contains("robo-state-thinking") && !robotIsAngry) {
+          setRobotState("idle");
+        }
+       }
+      }
+    
+
+    // 4. Offline / fallback handlers (if no key or Gemini request failed)
+    const appReply = findAppHelpReply(question, isHinglish);
+    if (appReply) {
+      addMsg(appReply, "msg-ai");
+      return;
+    }
+
+    if (localMatches.length === 1) {
+      const m = localMatches[0];
+      focusLocationOnMap(m.name);
+      const bioHtml = m.bio
+        ? `<div class="faculty-card"><div class="faculty-card-role">${m.role || m.cat}</div><div class="faculty-card-bio">${m.bio}</div></div>`
+        : ` (${m.role || m.cat})`;
+      addMsg(
+        `${isHinglish ? "Mil gaya!" : "Found it!"} <b>${m.name}</b>${bioHtml}` +
+        `<button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(m.name)}', this)">📍 ${isHinglish ? "Map pe Dikhao" : "Show on Map"}</button>`,
+        "msg-ai"
+      );
+      return;
+    } else if (localMatches.length > 1) {
+      const listHtml = localMatches.map(m =>
         `<div style="margin-top:8px; padding-top:6px; border-top:1px solid #475569;">` +
         `• <b>${m.name}</b> <br><small style="color:#38bdf8;">${m.role || m.cat}</small>` +
         (m.bio ? `<br><small style="color:#cbd5e1;">${m.bio}</small>` : ``) +
-        `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${m.name.replace(/'/g, "\\'")}', this)">📍 Select ${m.name}</button></div>`
+        `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(m.name)}', this)">📍 Select ${m.name}</button></div>`
       ).join("");
-      addMsg(`Isse jude <b>${matches.length} options</b> mile hain. Aapko kahan jana hai? Choose below:${listHtml}`, "msg-ai");
+      addMsg(
+        isHinglish
+          ? `Isse jude <b>${localMatches.length} options</b> mile hain. Aapko kahan jana hai?${listHtml}`
+          : `I found <b>${localMatches.length} matching options</b>. Which one would you like?${listHtml}`,
+        "msg-ai"
+      );
       return;
     }
 
-    if (!GEMINI_API_KEY || GEMINI_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
-      addMsg("Exact match nahi mila. Try typing a teacher's name (like <b>Dipti</b> or <b>Shashank</b>), a subject (like <b>Math</b> or <b>Electronics</b>), or a room number (like <b>C104</b>)!", "msg-ai");
-      return;
-    }
-
-    isWaiting = true;
-    sendBtn.disabled = true;
-    const waitId = addMsg("Finding best match...", "msg-ai");
-
-    const locationNames = CAMPUS_DIRECTORY.map(d => d.name).join(", ");
-    const systemGuide =
-      "You are a friendly UIT Prayagraj campus guide speaking a natural mix of English and Hinglish. " +
-      "Match the user's request to the closest exact location name from this list: [" +
-      locationNames +
-      "]. Reply in 1-2 short sentences telling them the exact location name from the list.";
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-    try {
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemGuide }] },
-          contents: [{ parts: [{ text: question }] }],
-          generationConfig: { maxOutputTokens: 80, temperature: 0.1 }
-        })
-      });
-
-      clearTimeout(timeoutId);
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-
-      if (res.ok && reply) {
-        const mentioned = CAMPUS_DIRECTORY.find(item => reply.toLowerCase().includes(item.name.toLowerCase()));
-        let finalHtml = reply;
-        if (mentioned) {
-          focusLocationOnMap(mentioned.name);
-          finalHtml += `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${mentioned.name.replace(/'/g, "\\'")}', this)">📍 Show on Map</button>`;
-        }
-        document.getElementById(waitId).innerHTML = finalHtml;
-      } else {
-        document.getElementById(waitId).textContent = "Try typing a short keyword like 'C104', 'Dipti', or 'Math sir'!";
-      }
-    } catch (e) {
-      clearTimeout(timeoutId);
-      document.getElementById(waitId).textContent = "Quick tip: Type a keyword like 'C104', 'Dipti', or 'Library' for instant results!";
-    } finally {
-      isWaiting = false;
-      sendBtn.disabled = false;
-    }
+    addMsg(
+      isHinglish
+        ? `Exact match nahi mila! 😅 Try karo: <b>humko HOD cabin jaana hai B-201 se</b>, <b>C104</b>, ya <b>ye app kaise kaam karta hai?</b>`
+        : `I couldn't find an exact match! 😅 Try: <b>B-202 to C-101</b>, <b>C104</b>, or <b>how does this app work?</b>`,
+      "msg-ai"
+    );
   }
 
   let recognition = null;
@@ -2833,14 +5441,19 @@
   };
 
   let db = null;
-  if (typeof firebase !== "undefined" && firebaseConfig.apiKey !== "PASTE_YOUR_FIREBASE_API_KEY") {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+  function initCloudServices() {
+    if (typeof emailjs !== "undefined") {
+      emailjs.init({ publicKey: "mUGPFPg6TheLibyZW" });
     }
-    db = firebase.firestore();
-if (firebase.auth) {
-  firebase.auth().signInAnonymously().catch((err) => console.warn("Auth err:", err));
-}
+    if (!db && typeof firebase !== "undefined" && firebaseConfig.apiKey !== "PASTE_YOUR_FIREBASE_API_KEY") {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.firestore();
+      if (firebase.auth) {
+        firebase.auth().signInAnonymously().catch((err) => console.warn("Auth err:", err));
+      }
+    }
   }
 
   const PRIMARY_OWNER_EMAIL = "shreyastripathi96@gmail.com";
@@ -2857,7 +5470,16 @@ if (firebase.auth) {
     } else {
       CAMPUS_DIRECTORY = [...DEFAULT_DIRECTORY];
     }
-
+    const savedGroups = localStorage.getItem("uit_custom_groups");
+    if (savedGroups) {
+      try { CAMPUS_GROUPS = JSON.parse(savedGroups); }
+      catch (e) { CAMPUS_GROUPS = DEFAULT_GROUPS.map(g => ({ ...g })); }
+    } else {
+      CAMPUS_GROUPS = DEFAULT_GROUPS.map(g => ({ ...g }));
+    }
+    renderChipBar();
+    renderCategorySelects();
+    renderManageGroups();
     if (db) {
       db.collection("campus_data").doc("directory").onSnapshot((doc) => {
         if (doc.exists && Array.isArray(doc.data().items)) {
@@ -2871,6 +5493,21 @@ if (firebase.auth) {
           saveDirectory();
         }
       }, (err) => console.warn("Directory snapshot error:", err));
+db.collection("campus_data").doc("groups").onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().items)) {
+          CAMPUS_GROUPS = doc.data().items;
+          localStorage.setItem("uit_custom_groups", JSON.stringify(CAMPUS_GROUPS));
+          renderChipBar();
+          renderCategorySelects();
+          
+          const manageModal = document.getElementById("manage-modal");
+          if (manageModal && manageModal.style.display === "flex") {
+            renderManageGroups();
+          }
+        } else {
+          saveGroups();
+        }
+      }, (err) => console.warn("Groups snapshot error:", err));
 
       db.collection("campus_data").doc("users").onSnapshot((doc) => {
         if (doc.exists && Array.isArray(doc.data().list)) {
@@ -3018,16 +5655,26 @@ if (firebase.auth) {
     }
     updateSettingsVisibility();
     updateMaintenanceTabVisibility();
+    updateFeaturesUI();
     if (typeof applyMaintenanceUI === "function") applyMaintenanceUI();
     if (typeof window.positionSupermanInOpenSky === "function") {
       requestAnimationFrame(window.positionSupermanInOpenSky);
     }
-  }
+    if (typeof window.positionBatmanInOpenSky === "function") {
+      requestAnimationFrame(window.positionBatmanInOpenSky);
+    }}
 
   function triggerRoleAnimation(userRole, displayName, hasCustomNickname) {
     const role = (userRole || "").toLowerCase().trim();
     if (!["owner", "dev", "admin"].includes(role)) return;
-
+ const introBadge = document.getElementById("role-intro-badge");
+    if (!isGreetingBoxEnabled()) {
+      if (introBadge) {
+        introBadge.style.display = "none";
+        introBadge.classList.remove("pop-center", "dock-left");
+      }
+      return;
+    }
     const currentKey = `${role}_${displayName}`;
     const badge = document.getElementById("role-intro-badge");
     const emojiEl = document.getElementById("badge-emoji");
@@ -3123,8 +5770,10 @@ if (firebase.auth) {
     if (shortcut) {
       shortcut.style.display = (user && ["owner", "admin", "dev"].includes(user.role)) ? "block" : "none";
     }
-    updateSettingsVisibility();
+   updateSettingsVisibility();
     renderDevelopers();
+    if (typeof updateDarkModeToggleBtn === "function") updateDarkModeToggleBtn();
+    document.getElementById("settings-modal").style.display = "flex";
     document.getElementById("settings-modal").style.display = "flex";
   }
 
@@ -3399,8 +6048,11 @@ if (firebase.auth) {
 
     document.getElementById("owner-transfer-box").style.display = (user.role === "owner") ? "block" : "none";
     updateMaintenanceTabVisibility();
+    updateFeaturesUI();
     switchManageTab("loc");
     renderManageLocations();
+    renderCategorySelects();
+    renderManageGroups();
     renderManageUsers();
     renderBannedUsersList();
     document.getElementById("manage-modal").style.display = "flex";
@@ -3411,11 +6063,15 @@ if (firebase.auth) {
     document.getElementById("mtab-users").classList.toggle("active", tab === "users");
     const maintTab = document.getElementById("tab-maintenance-btn");
     if (maintTab) maintTab.classList.remove("active");
+    const featTab = document.getElementById("tab-features-btn");
+    if (featTab) featTab.classList.remove("active");
 
     document.getElementById("manage-loc-panel").style.display = tab === "loc" ? "block" : "none";
     document.getElementById("manage-users-panel").style.display = tab === "users" ? "block" : "none";
     const maintPanel = document.getElementById("maint-manager-panel");
     if (maintPanel) maintPanel.style.display = "none";
+    const featPanel = document.getElementById("features-manager-panel");
+    if (featPanel) featPanel.style.display = "none";
   }
 
   function addCampusLocation() {
@@ -3423,14 +6079,25 @@ if (firebase.auth) {
     if (!user || !["owner", "admin", "dev"].includes(user.role)) return;
 
     const name = document.getElementById("new-loc-name").value.trim();
-    const cat = document.getElementById("new-loc-cat").value;
-    const role = document.getElementById("new-loc-role").value.trim() || cat;
+    const selectedGroupVal = document.getElementById("new-loc-cat").value;
+
+    let cat = "No Group";
+    let groupId = "No Group";
+    if (selectedGroupVal && selectedGroupVal !== "No Group") {
+      const grp = CAMPUS_GROUPS.find(g => g.id === selectedGroupVal);
+      if (grp) {
+        groupId = grp.id;
+        cat = (Array.isArray(grp.matchCats) && grp.matchCats[0]) ? grp.matchCats[0] : grp.name;
+      }
+    }
+
+    const role = document.getElementById("new-loc-role").value.trim() || (cat === "No Group" ? "Campus Location" : cat);
     const bio = document.getElementById("new-loc-bio").value.trim();
     const aliases = (document.getElementById("new-loc-aliases").value.trim() + " " + name).toLowerCase();
 
     if (!name) return alert("Please enter a Name for the teacher, room, or lab.");
 
-    CAMPUS_DIRECTORY.unshift({ name, cat, role, bio, aliases });
+    CAMPUS_DIRECTORY.unshift({ name, cat, groupId, role, bio, aliases });
     saveDirectory();
 
     document.getElementById("new-loc-name").value = "";
@@ -3458,8 +6125,17 @@ if (firebase.auth) {
     const item = CAMPUS_DIRECTORY.find(i => i.name === locName);
     if (!item) return;
 
+    renderCategorySelects();
+
+    let currentGroupVal = "No Group";
+    if (item.cat !== "No Group" && item.groupId !== "No Group") {
+      const matched = CAMPUS_GROUPS.find(g => itemMatchesGroup(item, g));
+      if (matched) currentGroupVal = matched.id;
+    }
+
     document.getElementById("edit-loc-original").value = item.name;
     document.getElementById("edit-loc-name").value = item.name;
+    document.getElementById("edit-loc-cat").value = currentGroupVal;
     document.getElementById("edit-loc-role").value = item.role || "";
     document.getElementById("edit-loc-bio").value = item.bio || "";
     document.getElementById("edit-loc-aliases").value = item.aliases || "";
@@ -3472,6 +6148,7 @@ if (firebase.auth) {
 
     const originalName = document.getElementById("edit-loc-original").value;
     const newName = document.getElementById("edit-loc-name").value.trim();
+    const selectedGroupVal = document.getElementById("edit-loc-cat").value;
     const newRole = document.getElementById("edit-loc-role").value.trim();
     const newBio = document.getElementById("edit-loc-bio").value.trim();
     const newAliases = document.getElementById("edit-loc-aliases").value.trim().toLowerCase();
@@ -3481,7 +6158,21 @@ if (firebase.auth) {
     const idx = CAMPUS_DIRECTORY.findIndex(i => i.name === originalName);
     if (idx !== -1) {
       CAMPUS_DIRECTORY[idx].name = newName;
-      CAMPUS_DIRECTORY[idx].role = newRole || CAMPUS_DIRECTORY[idx].cat;
+
+      if (selectedGroupVal === "No Group") {
+        CAMPUS_DIRECTORY[idx].cat = "No Group";
+        CAMPUS_DIRECTORY[idx].groupId = "No Group";
+      } else {
+        const grp = CAMPUS_GROUPS.find(g => g.id === selectedGroupVal);
+        if (grp) {
+          CAMPUS_DIRECTORY[idx].groupId = grp.id;
+          if (!Array.isArray(grp.matchCats) || !grp.matchCats.includes(CAMPUS_DIRECTORY[idx].cat)) {
+            CAMPUS_DIRECTORY[idx].cat = grp.name;
+          }
+        }
+      }
+
+      CAMPUS_DIRECTORY[idx].role = newRole || (CAMPUS_DIRECTORY[idx].cat === "No Group" ? "Campus Location" : CAMPUS_DIRECTORY[idx].cat);
       CAMPUS_DIRECTORY[idx].bio = newBio;
       CAMPUS_DIRECTORY[idx].aliases = newAliases || newName.toLowerCase();
       saveDirectory();
@@ -3644,18 +6335,141 @@ if (firebase.auth) {
     return user.role === "owner" || user.role === "dev";
   }
 
+  function isStaffMember() {
+    const user = getEffectiveUser();
+    if (!user || !user.email || user.role === "guest") return false;
+    return ["owner", "dev", "admin"].includes(user.role);
+  }
+
+  function isGreetingBoxEnabled() {
+    return localStorage.getItem("uit_feature_greeting_box") !== "false";
+  }
+
   function updateMaintenanceTabVisibility() {
     const tabBtn = document.getElementById("tab-maintenance-btn");
     if (tabBtn) tabBtn.style.display = isOwnerOrDev() ? "inline-flex" : "none";
+    const featBtn = document.getElementById("tab-features-btn");
+    if (featBtn) featBtn.style.display = isStaffMember() ? "inline-flex" : "none";
   }
 
   function openMaintenanceTab() {
     if (!isOwnerOrDev()) return;
     document.getElementById("manage-loc-panel").style.display = "none";
     document.getElementById("manage-users-panel").style.display = "none";
+    document.getElementById("features-manager-panel").style.display = "none";
     document.getElementById("maint-manager-panel").style.display = "block";
     document.querySelectorAll("#manage-modal .tab-btn").forEach((btn) => btn.classList.remove("active"));
     document.getElementById("tab-maintenance-btn").classList.add("active");
+  }
+
+  function openFeaturesTab() {
+    if (!isStaffMember()) return;
+    document.getElementById("manage-loc-panel").style.display = "none";
+    document.getElementById("manage-users-panel").style.display = "none";
+    document.getElementById("maint-manager-panel").style.display = "none";
+    document.getElementById("features-manager-panel").style.display = "block";
+    document.querySelectorAll("#manage-modal .tab-btn").forEach((btn) => btn.classList.remove("active"));
+    document.getElementById("tab-features-btn").classList.add("active");
+    updateFeaturesUI();
+  }
+
+  function toggleLightningFeature(enabled) {
+    if (!isOwnerOrDev()) return;
+    localStorage.setItem("uit_feature_lightning_btn", enabled ? "true" : "false");
+    updateFeaturesUI();
+  }
+function isIceModeEnabled() {
+    return localStorage.getItem("uit_feature_ice_mode") !== "false";
+  }
+
+  function toggleIceModeFeature(enabled) {
+    if (!isOwnerOrDev()) return;
+    localStorage.setItem("uit_feature_ice_mode", enabled ? "true" : "false");
+    if (db) {
+      db.collection("campus_meta").doc("features").set(
+        { iceMode: !!enabled, updatedAt: Date.now() },
+        { merge: true }
+      ).catch(err => console.warn("Ice Mode cloud sync error:", err));
+    }
+    updateFeaturesUI();
+  }
+
+  function toggleGreetingBoxFeature(enabled) {
+    if (!isStaffMember()) return;
+    localStorage.setItem("uit_feature_greeting_box", enabled ? "true" : "false");
+    if (enabled) {
+      lastAnimatedUser = "";
+    }
+    updateTopRoleUI();
+  }
+
+  function alignDockWidgets() {
+    const badge = document.getElementById("role-intro-badge");
+    const boltBtn = document.getElementById("instant-lightning-btn");
+    const miniMaint = document.getElementById("dev-mini-maintenance");
+    const isMobile = window.innerWidth <= 680;
+    let nextTop = isMobile ? 328 : 322;
+
+    if (badge && badge.style.display !== "none" && badge.classList.contains("dock-left")) {
+      const rect = badge.getBoundingClientRect();
+      if (rect.height > 0) nextTop = Math.ceil(rect.bottom) + 8;
+    }
+    if (boltBtn && boltBtn.style.display !== "none") {
+      boltBtn.style.top = nextTop + "px";
+      nextTop += (boltBtn.offsetHeight || 38) + 8;
+    }
+    if (miniMaint) {
+      miniMaint.style.top = nextTop + "px";
+    }
+  }
+
+  function updateFeaturesUI() {
+    const isPrivileged = isOwnerOrDev();
+    const isStaff = isStaffMember();
+    const lightningEnabled = localStorage.getItem("uit_feature_lightning_btn") === "true";
+    const greetingEnabled = isGreetingBoxEnabled();
+
+    const tabBtn = document.getElementById("tab-features-btn");
+    if (tabBtn) tabBtn.style.display = isStaff ? "inline-flex" : "none";
+
+    const featPanel = document.getElementById("features-manager-panel");
+    if (featPanel && !isStaff) featPanel.style.display = "none";
+
+    const panelDesc = document.getElementById("features-panel-desc");
+    if (panelDesc) {
+      panelDesc.textContent = isPrivileged
+        ? "Enable quick tools and display options."
+        : "Customize your display options.";
+    }
+
+    const greetingRow = document.getElementById("feature-greeting-row");
+    if (greetingRow) greetingRow.style.display = isStaff ? "flex" : "none";
+
+    const lightningRow = document.getElementById("feature-lightning-row");
+    if (lightningRow) lightningRow.style.display = isPrivileged ? "flex" : "none";
+
+    const greetingToggle = document.getElementById("toggle-greeting-box-feature");
+    if (greetingToggle) greetingToggle.checked = greetingEnabled;
+
+    const lightningToggle = document.getElementById("toggle-lightning-btn-feature");
+    if (lightningToggle) lightningToggle.checked = lightningEnabled;
+const iceRow = document.getElementById("feature-ice-mode-row");
+    if (iceRow) iceRow.style.display = isPrivileged ? "flex" : "none";
+
+    const iceToggle = document.getElementById("toggle-ice-mode-feature");
+    if (iceToggle) iceToggle.checked = isIceModeEnabled();
+
+    if (typeof window.syncIceModeState === "function") window.syncIceModeState();
+    const introBadge = document.getElementById("role-intro-badge");
+    if (introBadge && !greetingEnabled) {
+      introBadge.style.display = "none";
+      introBadge.classList.remove("pop-center", "dock-left");
+    }
+
+    const boltBtn = document.getElementById("instant-lightning-btn");
+    if (boltBtn) boltBtn.style.display = (isPrivileged && lightningEnabled) ? "inline-flex" : "none";
+
+    alignDockWidgets();
   }
 
   function applyMaintenanceUI(state) {
@@ -3694,8 +6508,9 @@ if (firebase.auth) {
       miniBox.classList.remove("active");
       overlay.classList.add("active");
     }
-  }
-
+  if (typeof alignDockWidgets === "function") alignDockWidgets();
+}
+  
   async function setMaintenanceLight(color) {
     if (!isOwnerOrDev()) return;
     const inputEl = document.getElementById("maint-reason-input");
@@ -4131,6 +6946,12 @@ if (firebase.auth) {
         checkActiveBanLockout();
       }
     });
+db.collection("campus_meta").doc("features").onSnapshot((doc) => {
+      if (doc.exists && doc.data() && typeof doc.data().iceMode === "boolean") {
+        localStorage.setItem("uit_feature_ice_mode", doc.data().iceMode ? "true" : "false");
+        updateFeaturesUI();
+      }
+    });
   }
 
   /* =========================================================
@@ -4308,27 +7129,30 @@ if (firebase.auth) {
     heights.forEach((h, idx) => {
       const bldg = document.createElement("div");
       bldg.className = "sky-bldg";
+      bldg.dataset.baseHeight = h;
       bldg.style.height = `${h}px`;
       for (let w = 0; w < 9; w++) {
         const win = document.createElement("div");
         win.className = "bldg-win";
         bldg.appendChild(win);
       }
-      const eyes = document.createElement("div");
-      eyes.className = "rooftop-glowing-eyes";
-      eyes.innerHTML = `<span></span><span></span>`;
-      bldg.appendChild(eyes);
 
-      if (idx === 6) {
+      if (idx === 2) {
         const batman = document.createElement("div");
         batman.id = "batman-perched";
         batman.innerHTML = `
           <svg viewBox="0 0 80 80" width="100%" height="100%">
-            <path class="hero-cape-flap" d="M31 24 Q10 34 4 72 Q17 64 25 74 Q33 62 40 74 Q47 62 55 74 Q63 64 76 70 Q68 34 49 24 Z" fill="#020617"/>
-            <path d="M29 24 L51 24 L47 48 L33 48 Z" fill="#020617"/>
-            <path d="M34 23 L34 9 L37.5 15 L42.5 15 L46 9 L46 23 Q40 26 34 23 Z" fill="#020617"/>
-            <polygon points="35.5,18.5 39.2,20 36,20.5" fill="#ffffff"/>
-            <polygon points="44.5,18.5 40.8,20 44,20.5" fill="#ffffff"/>
+            <g class="batman-body-parts">
+              <path class="hero-cape-flap" d="M31 24 Q10 34 4 72 Q17 64 25 74 Q33 62 40 74 Q47 62 55 74 Q63 64 76 70 Q68 34 49 24 Z" fill="#020617"/>
+              <path d="M29 24 L51 24 L47 48 L33 48 Z" fill="#020617"/>
+              <path d="M32.5 23 L32.5 8.5 L37 14.5 L43 14.5 L47.5 8.5 L47.5 23 Q40 26.5 32.5 23 Z" fill="#020617"/>
+            </g>
+            <g class="batman-eyes-opener">
+              <g class="batman-glow-eyes">
+                <polygon points="33.5,17.2 39.2,19.6 34.4,21.4" fill="#ffffff"/>
+                <polygon points="46.5,17.2 40.8,19.6 45.6,21.4" fill="#ffffff"/>
+              </g>
+            </g>
           </svg>
         `;
         bldg.appendChild(batman);
@@ -4376,6 +7200,60 @@ if (firebase.auth) {
     window.positionSupermanInOpenSky = positionSupermanInOpenSky;
     window.addEventListener("resize", positionSupermanInOpenSky);
     setTimeout(positionSupermanInOpenSky, 100);
+    function positionBatmanInOpenSky() {
+      const batman = document.getElementById("batman-perched");
+      const brand = document.querySelector(".top-bar .brand");
+      const searchWrap = document.querySelector(".top-bar .quick-search-wrap");
+      const ctrl = document.querySelector(".top-bar .user-controls");
+      if (!batman || !brand || !ctrl) return;
+
+      const isMobile = window.innerWidth <= 680;
+      const brandRect = brand.getBoundingClientRect();
+      const ctrlRect = ctrl.getBoundingClientRect();
+      const searchRect = searchWrap ? searchWrap.getBoundingClientRect() : null;
+
+      let targetX;
+      if (isMobile) {
+        targetX = ctrlRect.left > brandRect.right + 20
+          ? (brandRect.right + ctrlRect.left) / 2
+          : window.innerWidth * 0.44;
+      } else if (searchRect) {
+        targetX = searchRect.left > brandRect.right + 28
+          ? (brandRect.right + searchRect.left) / 2
+          : brandRect.right + 18;
+      } else {
+        return;
+      }
+
+      const visibleBldgs = Array.from(document.querySelectorAll(".sky-bldg")).filter(
+        (b) => b.offsetParent !== null
+      );
+      if (!visibleBldgs.length) return;
+
+      let bestBldg = visibleBldgs[0];
+      let bestDist = Infinity;
+      visibleBldgs.forEach((b) => {
+        const r = b.getBoundingClientRect();
+        const dist = Math.abs(r.left + r.width / 2 - targetX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestBldg = b;
+        }
+      });
+
+      visibleBldgs.forEach((b) => {
+        if (b.dataset.baseHeight) b.style.height = b.dataset.baseHeight + "px";
+      });
+     bestBldg.style.height = isMobile ? "42px" : "22px";
+      if (batman.parentElement !== bestBldg) {
+        batman.classList.remove("visible");
+        bestBldg.appendChild(batman);
+      }
+    }
+
+    window.positionBatmanInOpenSky = positionBatmanInOpenSky;
+    window.addEventListener("resize", positionBatmanInOpenSky);
+    setTimeout(positionBatmanInOpenSky, 100);
 
     function applyRandomMoonPhase() {
       const shadow = document.getElementById("moon-phase-shadow");
@@ -4398,12 +7276,34 @@ if (firebase.auth) {
           win.classList.toggle("lit", buildingHasPower && Math.random() > 0.45);
         });
       });
-      const allEyes = document.querySelectorAll(".rooftop-glowing-eyes");
-      allEyes.forEach((e) => e.classList.remove("active"));
-      if (allEyes.length > 0) {
-        allEyes[Math.floor(Math.random() * allEyes.length)].classList.add("active");
+    }
+
+let strikeCleanupTimer = null;
+    function triggerLightningStrike() {
+      const flash = document.getElementById("skyline-lightning-flash");
+      const batman = document.getElementById("batman-perched");
+      if (flash && batman) {
+        clearTimeout(strikeCleanupTimer);
+        flash.classList.remove("strike");
+        batman.classList.remove("visible");
+        void flash.offsetWidth;
+        void batman.offsetWidth;
+        flash.classList.add("strike");
+        batman.classList.add("visible");
+        strikeCleanupTimer = setTimeout(() => {
+          flash.classList.remove("strike");
+          batman.classList.remove("visible");
+        }, 1050);
       }
     }
+
+    window.triggerInstantLightning = function () {
+      if (!isOwnerOrDev()) return;
+      triggerLightningStrike();
+      if (document.body.classList.contains("dark-map-mode")) {
+        scheduleNextLightning();
+      }
+    };
 
     let lightningTimer = null;
     function scheduleNextLightning() {
@@ -4412,15 +7312,7 @@ if (firebase.auth) {
       const delay = Math.floor(Math.random() * (60000 - 15000 + 1)) + 15000;
       lightningTimer = setTimeout(() => {
         if (!document.body.classList.contains("dark-map-mode")) return;
-        const flash = document.getElementById("skyline-lightning-flash");
-        const batman = document.getElementById("batman-perched");
-        if (flash && batman) {
-          flash.classList.remove("strike");
-          batman.classList.remove("visible");
-          void flash.offsetWidth;
-          flash.classList.add("strike");
-          batman.classList.add("visible");
-        }
+        triggerLightningStrike();
         scheduleNextLightning();
       }, delay);
     }
@@ -4477,6 +7369,32 @@ if (firebase.auth) {
       requestAnimationFrame(renderRain);
     }
 
+    function updateDarkModeToggleBtn() {
+      const btn = document.getElementById("settings-dark-toggle-btn");
+      if (!btn) return;
+      const isDark = document.body.classList.contains("dark-map-mode");
+      btn.classList.toggle("is-on", isDark);
+      btn.textContent = isDark ? "🌙 On" : "☀️ Off";
+    }
+    window.updateDarkModeToggleBtn = updateDarkModeToggleBtn;
+
+    window.toggleDarkModeDirect = function () {
+      const isNight = document.body.classList.contains("dark-map-mode");
+      if (!isNight) {
+        applyRandomMoonPhase();
+        randomizeNightLights();
+        document.body.classList.add("dark-map-mode");
+        localStorage.setItem("uit_map_dark_mode", "true");
+        scheduleNextLightning();
+      } else {
+        stopHeaderRain();
+        clearTimeout(lightningTimer);
+        document.body.classList.remove("dark-map-mode");
+        localStorage.setItem("uit_map_dark_mode", "false");
+      }
+      updateDarkModeToggleBtn();
+    };
+
     window.handleCelestialClick = function () {
       const isNight = document.body.classList.contains("dark-map-mode");
       if (!isNight) {
@@ -4493,6 +7411,7 @@ if (firebase.auth) {
         document.body.classList.remove("dark-map-mode");
         localStorage.setItem("uit_map_dark_mode", "false");
       }
+      updateDarkModeToggleBtn();
     };
 
     if (localStorage.getItem("uit_map_dark_mode") === "true") {
@@ -4501,6 +7420,7 @@ if (firebase.auth) {
       document.body.classList.add("dark-map-mode");
       scheduleNextLightning();
     }
+    updateDarkModeToggleBtn();
   })();
 
   (function initAmbientParticles() {
@@ -4541,7 +7461,7 @@ if (firebase.auth) {
       }
       requestAnimationFrame(animateParticles);
     }
-    animateParticles();
+    setTimeout(() => requestAnimationFrame(animateParticles), 1500);
   })();
 
   /* =========================================================
@@ -4684,16 +7604,91 @@ if (firebase.auth) {
      ========================================================= */
   function alignMapBelowHeader() {
     const slider = document.getElementById("chip-slider-wrapper");
-    const mapEl = document.getElementById("map-frame");
-    if (slider && mapEl) {
-      const headerBottom = Math.ceil(slider.getBoundingClientRect().bottom);
-      mapEl.style.top = headerBottom + "px";
-      mapEl.style.height = `calc(100vh - ${headerBottom}px)`;
+    if (!slider) return;
+    const headerBottom = Math.ceil(slider.getBoundingClientRect().bottom);
+    document.querySelectorAll(".campus-map-frame").forEach((frame) => {
+      frame.style.top = headerBottom + "px";
+      frame.style.height = `calc(100vh - ${headerBottom}px)`;
+    });
+    const loaderEl = document.getElementById("map-loader");
+    if (loaderEl) loaderEl.style.top = headerBottom + "px";
+  
+const scanFxEl = document.getElementById("map-scan-fx");
+    if (scanFxEl) scanFxEl.style.top = headerBottom + "px";
+    const hudEl = document.getElementById("room-search-hud");
+    if (hudEl) hudEl.style.top = (headerBottom + 12) + "px";
+    if (typeof alignStairGuide === "function") alignStairGuide();
+}
+const DARKNESS_LEVEL_NAMES = {
+    1: "Level 1 • Sun (Noon)",
+    2: "Level 2 • Full Moon",
+    3: "Level 3 • Half Moon",
+    4: "Level 4 • Crescent Moon",
+    5: "Level 5 • No Moon"
+  };
+
+  let darkShiftTimer = null;
+
+  function setDarknessLevel(level, animateChange = false) {
+    const lvl = Math.min(5, Math.max(1, parseInt(level, 10) || 5));
+    localStorage.setItem("uit_darkness_level", String(lvl));
+
+    if (animateChange && document.body.classList.contains("dark-map-mode")) {
+      document.body.classList.add("dark-level-shifting");
+      const frontWave = document.querySelector(".shadow-wave.front-lead");
+      if (frontWave) {
+        frontWave.style.animation = "none";
+        void frontWave.offsetWidth;
+        frontWave.style.animation = "";
+      }
+      clearTimeout(darkShiftTimer);
+      darkShiftTimer = setTimeout(() => {
+        document.body.classList.remove("dark-level-shifting");
+      }, 900);
     }
+
+    document.body.setAttribute("data-dark-level", String(lvl));
+
+    const slider = document.getElementById("darkness-level-slider");
+    if (slider) {
+      slider.value = String(lvl);
+      slider.style.setProperty("--slider-pct", ((lvl - 1) * 25) + "%");
+    }
+
+    const preview = document.getElementById("darkness-celestial-preview");
+    if (preview) preview.setAttribute("data-level", String(lvl));
+
+    const label = document.getElementById("darkness-level-label");
+    if (label) {
+      label.textContent = DARKNESS_LEVEL_NAMES[lvl];
+      if (animateChange) {
+        label.classList.remove("bump");
+        void label.offsetWidth;
+        label.classList.add("bump");
+        setTimeout(() => label.classList.remove("bump"), 260);
+      }
+    }
+
+    document.querySelectorAll(".darkness-tick-btn").forEach((btn) => {
+      btn.classList.toggle("active", parseInt(btn.dataset.lvl, 10) === lvl);
+    });
   }
 
   window.addEventListener("DOMContentLoaded", () => {
+initCloudServices();
+
+    const mapFrameEl = document.getElementById("map-frame");
+    const mapLoaderEl = document.getElementById("map-loader");
+    if (mapFrameEl && mapLoaderEl) {
+      mapFrameEl.addEventListener("load", () => {
+        if (mapFrameEl.src && mapFrameEl.src !== "about:blank") {
+          mapLoaderEl.classList.add("hidden");
+        }
+      });
+      setTimeout(() => mapLoaderEl.classList.add("hidden"), 9000);
+    }
     loadDirectory();
+    setDarknessLevel(localStorage.getItem("uit_darkness_level") || 5, false);
     updateTopRoleUI();
     applyMaintenanceUI(currentMaintState);
     startLiveCloudModerationSync();
@@ -4716,8 +7711,11 @@ if (firebase.auth) {
           e.preventDefault();
           chipBar.scrollLeft += delta;
         }
-      }, { passive: false });
-    }
+      }, { passive: false }); 
+     }
+const introBadgeEl = document.getElementById("role-intro-badge");
+    if (introBadgeEl) introBadgeEl.addEventListener("transitionend", alignDockWidgets);
+    window.addEventListener("resize", alignDockWidgets);
 
     // Handle ?room=... shared URL
     const params = new URLSearchParams(window.location.search);
@@ -4754,6 +7752,681 @@ if (firebase.auth) {
 
   // Periodic local check for ban expiration (does NOT write to Firestore unless a ban actually expired)
   setInterval(checkActiveBanLockout, 10000);
+/* =========================================================
+     10-SECOND IDLE FULL-SCREEN FROST & WINTER DIORAMA ENGINE
+     ========================================================= */
+  (function initIdleFrostEasterEgg() {
+    const IDLE_TIMEOUT_MS = 10000; // 10 seconds (set to 2000 briefly to test)
+    const SCENE_DURATION_MS = 6500;
+    const FADE_MS = 550;
+
+    const overlay = document.getElementById("idle-frost-overlay");
+    const canvas = document.getElementById("idle-frost-canvas");
+    if (!overlay || !canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let isActive = false;
+    let idleTimer = null;
+    let stopRafTimer = null;
+    let rafId = null;
+    let freezeStart = 0;
+    let lastWakePos = { x: 0, y: 0 };
+
+    let snowflakes = [];
+    let frostBranches = [];
+    let trees = [];
+    let penguins = [];
+
+    function rand(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function buildSceneAssets() {
+      const snowCount = w < 680 ? 45 : 85;
+      snowflakes = Array.from({ length: snowCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: rand(1.4, 3.8),
+        vy: rand(18, 48),
+        drift: rand(10, 26),
+        phase: rand(0, Math.PI * 2),
+        alpha: rand(0.45, 0.92)
+      }));
+
+      // Crystalline frost fern branches creeping inward from all 4 edges
+      frostBranches = [];
+      const maxEdge = Math.min(w, h) * 0.22;
+      const step = w < 680 ? 28 : 34;
+
+      function addBranch(x, y, baseAngle, len, delay, depth) {
+        const x2 = x + Math.cos(baseAngle) * len;
+        const y2 = y + Math.sin(baseAngle) * len;
+        frostBranches.push({ x1: x, y1: y, x2, y2, delay, depth });
+        if (depth > 0 && len > 16) {
+          addBranch(
+            x + Math.cos(baseAngle) * len * 0.55,
+            y + Math.sin(baseAngle) * len * 0.55,
+            baseAngle + rand(0.35, 0.65),
+            len * rand(0.42, 0.58),
+            delay + 0.14,
+            depth - 1
+          );
+          addBranch(
+            x + Math.cos(baseAngle) * len * 0.55,
+            y + Math.sin(baseAngle) * len * 0.55,
+            baseAngle - rand(0.35, 0.65),
+            len * rand(0.42, 0.58),
+            delay + 0.14,
+            depth - 1
+          );
+        }
+      }
+
+      // Top & Bottom edges
+      for (let x = 0; x <= w; x += step) {
+        const cornerBoost = Math.pow(Math.abs(x - w / 2) / (w / 2), 1.6) * 0.8 + 0.45;
+        addBranch(x, 0, Math.PI / 2 + rand(-0.28, 0.28), rand(28, maxEdge * 0.72) * cornerBoost, rand(0, 0.35), 2);
+        addBranch(x, h, -Math.PI / 2 + rand(-0.28, 0.28), rand(24, maxEdge * 0.55) * cornerBoost, rand(0, 0.35), 2);
+      }
+      // Left & Right edges
+      for (let y = 0; y <= h; y += step) {
+        const cornerBoost = Math.pow(Math.abs(y - h / 2) / (h / 2), 1.6) * 0.8 + 0.45;
+        addBranch(0, y, rand(-0.28, 0.28), rand(28, maxEdge * 0.72) * cornerBoost, rand(0, 0.35), 2);
+        addBranch(w, y, Math.PI + rand(-0.28, 0.28), rand(28, maxEdge * 0.72) * cornerBoost, rand(0, 0.35), 2);
+      }
+
+      // Background snow-dusted pine trees
+      trees = [
+        { x: w * 0.06, s: 1.0 },
+        { x: w * 0.12, s: 0.76 },
+        { x: w * 0.88, s: 0.8 },
+        { x: w * 0.94, s: 1.08 }
+      ];
+
+      // Penguin parade lineup
+      const count = w < 680 ? 5 : 7;
+      penguins = Array.from({ length: count }, (_, i) => ({
+        offset: (i / count) * (w + 180),
+        speed: rand(28, 42),
+        scale: rand(0.82, 1.15),
+        dir: i === 2 ? -1 : 1,
+        sliding: i === 1 || i === 4,
+        scarf: i === 0 ? "#ef4444" : (i === 3 ? "#38bdf8" : (i === 5 ? "#facc15" : null)),
+        phase: rand(0, Math.PI * 2)
+      }));
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildSceneAssets();
+    }
+
+    function drawPineTree(x, groundY, scale) {
+      ctx.save();
+      ctx.translate(x, groundY);
+      ctx.scale(scale, scale);
+
+      // Trunk
+      ctx.fillStyle = "#5b3a29";
+      ctx.fillRect(-4, -12, 8, 16);
+
+      // Layered pine boughs + snow caps
+      const tiers = [
+        { y: -12, hw: 24, hh: 24 },
+        { y: -30, hw: 19, hh: 22 },
+        { y: -47, hw: 13, hh: 19 }
+      ];
+      tiers.forEach((t) => {
+        ctx.fillStyle = "#14532d";
+        ctx.beginPath();
+        ctx.moveTo(0, t.y - t.hh);
+        ctx.lineTo(-t.hw, t.y);
+        ctx.lineTo(t.hw, t.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Snow cap on tip
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.moveTo(0, t.y - t.hh);
+        ctx.lineTo(-t.hw * 0.48, t.y - t.hh * 0.42);
+        ctx.lineTo(-t.hw * 0.16, t.y - t.hh * 0.56);
+        ctx.lineTo(0, t.y - t.hh * 0.38);
+        ctx.lineTo(t.hw * 0.18, t.y - t.hh * 0.56);
+        ctx.lineTo(t.hw * 0.48, t.y - t.hh * 0.42);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawPenguin(x, y, scale, dir, t, opts = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir * scale, scale);
+
+      // Soft shadow on ice
+      ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, opts.sliding ? 22 : 13, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (opts.sliding) {
+        ctx.rotate(-Math.PI * 0.36);
+        ctx.translate(6, -12);
+      } else {
+        const waddle = Math.sin(t * 7 + (opts.phase || 0)) * 0.14;
+        ctx.rotate(waddle);
+      }
+
+      // Feet
+      const stepL = opts.sliding ? 0 : Math.sin(t * 7 + (opts.phase || 0)) * 3;
+      const stepR = -stepL;
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.ellipse(-5, stepL, 5.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(5, stepR, 5.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.ellipse(0, -17, 13, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Belly
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.ellipse(2.5, -15, 8.5, 12.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flipper
+      ctx.save();
+      ctx.translate(-9, -21);
+      ctx.rotate(Math.sin(t * 8 + (opts.phase || 0)) * 0.25 + 0.35);
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.ellipse(0, 7, 3.8, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Head
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(0, -34, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(4.5, -35.5, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#020617";
+      ctx.beginPath();
+      ctx.arc(5.3, -35.5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Beak
+      ctx.fillStyle = "#fb923c";
+      ctx.beginPath();
+      ctx.moveTo(9, -35);
+      ctx.lineTo(17, -32.5);
+      ctx.lineTo(9, -30);
+      ctx.closePath();
+      ctx.fill();
+
+      // Optional scarf
+      if (opts.scarf) {
+        ctx.strokeStyle = opts.scarf;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-9, -26);
+        ctx.quadraticCurveTo(0, -23, 9, -26);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-7, -25);
+        ctx.lineTo(-14 - Math.sin(t * 6) * 3, -18);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPenguinsScene(t, groundY) {
+      penguins.forEach((p) => {
+        const span = w + 180;
+        const rawX = (p.offset + t * p.speed * (p.sliding ? 1.55 : 1)) % span;
+        const x = p.dir === 1 ? rawX - 90 : (w + 90) - rawX;
+        const bob = p.sliding ? 0 : Math.abs(Math.sin(t * 7 + p.phase)) * 2.5;
+        drawPenguin(x, groundY + 12 - bob, p.scale, p.dir, t, {
+          sliding: p.sliding,
+          scarf: p.scarf,
+          phase: p.phase
+        });
+
+        // Sparkle trail behind belly-sliding penguins
+        if (p.sliding) {
+          for (let s = 1; s <= 3; s++) {
+            ctx.fillStyle = `rgba(224, 242, 254, ${0.7 - s * 0.18})`;
+            ctx.beginPath();
+            ctx.arc(x - p.dir * (18 + s * 11), groundY + 11 - (s % 2) * 3, 3 - s * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+
+    function drawIceFishingScene(t, groundY) {
+      const cx = w * 0.5;
+      const holeX = cx + 38;
+      const holeY = groundY + 26;
+
+      // Ice hole
+      ctx.fillStyle = "#0c4a6e";
+      ctx.beginPath();
+      ctx.ellipse(holeX, holeY, 34, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Animated water ripples inside hole
+      const rip = (t * 0.8) % 1;
+      ctx.strokeStyle = `rgba(186, 230, 253, ${1 - rip})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(holeX, holeY, 6 + rip * 22, 2 + rip * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Wooden stool
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(cx - 46, groundY + 4, 22, 5);
+      ctx.fillRect(cx - 43, groundY + 9, 4, 12);
+      ctx.fillRect(cx - 31, groundY + 9, 4, 12);
+
+      // Fishing penguin
+      drawPenguin(cx - 35, groundY + 10, 1.15, 1, t * 0.35, { scarf: "#38bdf8", phase: 0 });
+
+      // Fishing rod & line
+      const bobDip = Math.sin(t * 2.8) > 0.75 ? 4 : Math.sin(t * 3.5) * 1.5;
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, groundY - 10);
+      ctx.quadraticCurveTo(cx + 8, groundY - 48, holeX - 2, groundY - 36 + bobDip * 0.4);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.85)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(holeX - 2, groundY - 36 + bobDip * 0.4);
+      ctx.lineTo(holeX, holeY + bobDip);
+      ctx.stroke();
+
+      // Bobber
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(holeX, holeY + bobDip - 2, 4, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(holeX, holeY + bobDip - 2, 4, 0, Math.PI);
+      ctx.fill();
+
+      // Occasional jumping fish!
+      const fishCycle = t % 4.2;
+      if (fishCycle < 1.1) {
+        const u = fishCycle / 1.1;
+        const fy = holeY - Math.sin(u * Math.PI) * 58;
+        const fx = holeX - 18 + u * 36;
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate((u - 0.5) * 2.2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-8, 0);
+        ctx.lineTo(-15, -5);
+        ctx.lineTo(-15, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#020617";
+        ctx.beginPath();
+        ctx.arc(5, -1, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawSkater(x, y, dir, jacketColor, scarfColor, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+
+      // Skate blade arc spray
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-10, 2, 10, Math.PI * 0.65, Math.PI * 1.15);
+      ctx.stroke();
+
+      // Legs + skates
+      const stride = Math.sin(t * 5) * 8;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-2, -16);
+      ctx.lineTo(-6 - stride * 0.4, -2);
+      ctx.moveTo(2, -16);
+      ctx.lineTo(7 + stride * 0.4, -2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11 - stride * 0.4, 0);
+      ctx.lineTo(-1 - stride * 0.4, 0);
+      ctx.moveTo(2 + stride * 0.4, 0);
+      ctx.lineTo(12 + stride * 0.4, 0);
+      ctx.stroke();
+
+      // Jacket body
+      ctx.fillStyle = jacketColor;
+      ctx.beginPath();
+      ctx.roundRect(-9, -34, 18, 20, 6);
+      ctx.fill();
+
+      // Head + beanie
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.arc(0, -42, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = scarfColor;
+      ctx.beginPath();
+      ctx.arc(0, -44, 7.8, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -52, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flowing scarf
+      ctx.strokeStyle = scarfColor;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-5, -34);
+      ctx.quadraticCurveTo(-16, -32 + Math.sin(t * 8) * 4, -26, -28 + Math.sin(t * 8 + 1) * 4);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawSkatersScene(t, groundY) {
+      const range = Math.min(w * 0.34, 240);
+      const x1 = w * 0.5 + Math.sin(t * 0.95) * range;
+      const d1 = Math.cos(t * 0.95) >= 0 ? 1 : -1;
+      const y1 = groundY + 12 + Math.sin(t * 1.9) * 8;
+
+      const x2 = w * 0.5 - Math.sin(t * 0.95) * range;
+      const d2 = -d1;
+      const y2 = groundY + 18 - Math.sin(t * 1.9) * 8;
+
+      // Faint figure-8 skate track
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, groundY + 15, range + 8, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      drawSkater(x1, y1, d1, "#0284c7", "#38bdf8", t);
+      drawSkater(x2, y2, d2, "#db2777", "#f472b6", t + 1.4);
+    }
+
+    function drawHockeyScene(t, groundY) {
+      const cx = w * 0.5;
+      const rinkHalf = Math.min(w * 0.32, 230);
+      const netLeft = cx - rinkHalf;
+      const netRight = cx + rinkHalf;
+
+      // Mini hockey goals
+      [netLeft, netRight].forEach((nx, idx) => {
+        const sign = idx === 0 ? -1 : 1;
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(nx, groundY + 20);
+        ctx.lineTo(nx, groundY - 12);
+        ctx.lineTo(nx + sign * 18, groundY - 12);
+        ctx.lineTo(nx + sign * 22, groundY + 20);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.55)";
+        ctx.lineWidth = 1;
+        for (let g = 1; g <= 3; g++) {
+          ctx.beginPath();
+          ctx.moveTo(nx, groundY - 12 + g * 8);
+          ctx.lineTo(nx + sign * 20, groundY - 12 + g * 8);
+          ctx.stroke();
+        }
+      });
+
+      // Puck sliding back and forth
+      const puckWave = Math.sin(t * 2.2);
+      const puckX = cx + puckWave * (rinkHalf - 34);
+      const p1X = cx - rinkHalf * 0.45 + Math.sin(t * 2.2 + 0.5) * 28;
+      const p2X = cx + rinkHalf * 0.45 + Math.sin(t * 2.2 - 0.5) * 28;
+
+      // Players
+      [
+        { x: p1X, dir: 1, col: "#2563eb", cap: "#60a5fa" },
+        { x: p2X, dir: -1, col: "#dc2626", cap: "#fca5a5" }
+      ].forEach((pl) => {
+        drawSkater(pl.x, groundY + 18, pl.dir, pl.col, pl.cap, t);
+        // Hockey stick
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pl.x + pl.dir * 5, groundY - 8);
+        ctx.lineTo(pl.x + pl.dir * 22, groundY + 18);
+        ctx.lineTo(pl.x + pl.dir * 30, groundY + 18);
+        ctx.stroke();
+      });
+
+      // Puck
+      ctx.fillStyle = "#020617";
+      ctx.beginPath();
+      ctx.ellipse(puckX, groundY + 18, 6.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawFrame(now) {
+      const elapsedSec = (now - freezeStart) / 1000;
+      const frostProgress = Math.min(1, elapsedSec / 2.2);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Subtle frosty glaze across entire screen
+      const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.16, w / 2, h / 2, Math.max(w, h) * 0.72);
+      vig.addColorStop(0, `rgba(186, 230, 253, ${0.14 * frostProgress})`);
+      vig.addColorStop(0.6, `rgba(125, 211, 252, ${0.28 * frostProgress})`);
+      vig.addColorStop(1, `rgba(224, 242, 254, ${0.72 * frostProgress})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Creeping crystalline frost branches from edges
+      ctx.save();
+      ctx.strokeStyle = "rgba(240, 249, 255, 0.72)";
+      ctx.lineCap = "round";
+      frostBranches.forEach((b) => {
+        const local = Math.max(0, Math.min(1, (frostProgress - b.delay) / 0.55));
+        if (local <= 0) return;
+        ctx.lineWidth = b.depth === 2 ? 2.2 : (b.depth === 1 ? 1.4 : 0.9);
+        ctx.globalAlpha = local * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x1 + (b.x2 - b.x1) * local, b.y1 + (b.y2 - b.y1) * local);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 3. Frozen ice shelf diorama strip along the bottom
+      const iceTop = h - Math.max(105, Math.min(155, h * 0.22));
+      const slideIn = Math.pow(frostProgress, 0.7);
+      const groundY = h - (h - iceTop) * slideIn + 38;
+
+      const iceGrad = ctx.createLinearGradient(0, groundY - 12, 0, h);
+      iceGrad.addColorStop(0, "#e0f2fe");
+      iceGrad.addColorStop(0.28, "#bae6fd");
+      iceGrad.addColorStop(1, "#7dd3fc");
+      ctx.fillStyle = iceGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.quadraticCurveTo(w * 0.25, groundY - 12, w * 0.5, groundY);
+      ctx.quadraticCurveTo(w * 0.75, groundY + 10, w, groundY - 4);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glossy diagonal ice sheen bands
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      [0.18, 0.52, 0.78].forEach((pos) => {
+        const sx = w * pos;
+        ctx.beginPath();
+        ctx.moveTo(sx, groundY);
+        ctx.lineTo(sx + 48, groundY);
+        ctx.lineTo(sx + 8, h);
+        ctx.lineTo(sx - 24, h);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Pine trees framing left & right
+      trees.forEach((tr) => drawPineTree(tr.x, groundY + 4, tr.s));
+
+      // 4. Cycling winter vignette scenes (Penguins → Ice Fishing → Skaters → Hockey)
+      if (frostProgress > 0.35) {
+        const sceneElapsed = (now - freezeStart) % (SCENE_DURATION_MS * 4);
+        const sceneIndex = Math.floor(sceneElapsed / SCENE_DURATION_MS);
+        const withinScene = sceneElapsed % SCENE_DURATION_MS;
+        let sceneAlpha = Math.min(1, (frostProgress - 0.35) / 0.45);
+        if (withinScene < FADE_MS) sceneAlpha *= withinScene / FADE_MS;
+        else if (withinScene > SCENE_DURATION_MS - FADE_MS) sceneAlpha *= (SCENE_DURATION_MS - withinScene) / FADE_MS;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sceneAlpha);
+        if (sceneIndex === 0) drawPenguinsScene(elapsedSec, groundY);
+        else if (sceneIndex === 1) drawIceFishingScene(elapsedSec, groundY);
+        else if (sceneIndex === 2) drawSkatersScene(elapsedSec, groundY);
+        else drawHockeyScene(elapsedSec, groundY);
+        ctx.restore();
+      }
+
+      // 5. Drifting snowflakes
+      ctx.fillStyle = "#ffffff";
+      snowflakes.forEach((sf) => {
+        const sy = (sf.y + elapsedSec * sf.vy) % (h + 10);
+        const sx = (sf.x + Math.sin(elapsedSec * 1.4 + sf.phase) * sf.drift + w) % w;
+        ctx.globalAlpha = sf.alpha * frostProgress;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function iceAllowed() {
+      return typeof isIceModeEnabled === "function" ? isIceModeEnabled() : true;
+    }
+
+    function freezeScreen() {
+      if (!iceAllowed()) {
+        clearTimeout(idleTimer);
+        return;
+      }
+      if (isActive || document.hidden) {
+        resetIdleTimer();
+        return;
+      }
+      clearTimeout(stopRafTimer);
+      resizeCanvas();
+      isActive = true;
+      freezeStart = performance.now();
+      overlay.classList.add("active");
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function meltScreen() {
+      if (!isActive) return;
+      isActive = false;
+      overlay.classList.remove("active");
+      clearTimeout(stopRafTimer);
+      stopRafTimer = setTimeout(() => {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+        ctx.clearRect(0, 0, w, h);
+      }, 650);
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (!iceAllowed()) return;
+      idleTimer = setTimeout(freezeScreen, IDLE_TIMEOUT_MS);
+    }
+
+    function handleActivity(e) {
+      if (e.type === "mousemove") {
+        const dx = Math.abs(e.clientX - lastWakePos.x);
+        const dy = Math.abs(e.clientY - lastWakePos.y);
+        lastWakePos.x = e.clientX;
+        lastWakePos.y = e.clientY;
+        if (isActive && dx < 6 && dy < 6) return;
+        if (isActive && performance.now() - freezeStart < 350) return;
+      }
+      if (isActive) meltScreen();
+      resetIdleTimer();
+    }
+
+    window.syncIceModeState = function () {
+      if (!iceAllowed()) {
+        clearTimeout(idleTimer);
+        if (isActive) meltScreen();
+      } else if (!isActive) {
+        resetIdleTimer();
+      }
+    };
+
+    ["mousemove", "mousedown", "pointerdown", "touchstart", "touchmove", "keydown", "wheel", "scroll"].forEach((evt) => {
+      window.addEventListener(evt, handleActivity, { passive: true });
+    });
+
+    window.addEventListener("resize", () => {
+      if (isActive) resizeCanvas();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isActive) meltScreen();
+      resetIdleTimer();
+    });
+
+    resizeCanvas();
+    resetIdleTimer();
+  })();
 </script>
 </body>
 </html>
