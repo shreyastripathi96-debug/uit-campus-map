@@ -1924,34 +1924,39 @@
     @media (max-width: 680px) {
       .top-bar {
         flex-wrap: wrap;
-        padding: 6px 10px;
+        padding: 6px 8px;
         gap: 14px 4px;
         min-height: auto;
       }
       .brand {
-        font-size: 11.5px;
+        font-size: 10.5px;
         margin-right: auto;
       }
       .user-controls {
-        gap: 4px;
+        gap: 3px;
         margin-left: auto;
+        max-width: 100%;
       }
       .role-badge, .manage-btn {
-        font-size: 10px;
-        padding: 4px 7px;
+        font-size: 9.5px;
+        padding: 4px 5px;
+        gap: 3px;
       }
       #user-badge-btn {
-        max-width: 108px;
+        display: inline-block;
+        max-width: 78px;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
       }
       #celestial-toggle-btn {
-        width: 28px;
-        height: 28px;
-        margin-right: 2px;
+        width: 26px;
+        height: 26px;
+        margin-right: 1px;
       }
-      .sky-sun { width: 24px; height: 24px; }
-      .sky-moon { width: 22px; height: 22px; }
+      .sky-sun { width: 22px; height: 22px; }
+      .sky-moon { width: 20px; height: 20px; }
 
       .quick-search-wrap {
         order: 3;
@@ -1964,11 +1969,11 @@
         font-size: 13px;
       }
 
-       #superman-hero {
+      #superman-hero {
         right: auto;
-        top: 5px;
-        width: 26px;
-        height: 26px;
+        top: 4px;
+        width: 24px;
+        height: 24px;
       }
       .sky-bldg:nth-child(even) { display: none; }
 
@@ -2320,7 +2325,7 @@
       50% { width: 62%; }
       100% { width: 92%; }
     }
-/* /* =========================================================
+/* =========================================================
    CORNER STAIRS / ELEVATOR REMINDER TEXT
    ========================================================= */
 #stair-guide-callout {
@@ -2366,39 +2371,6 @@
   }
 }
 
-.stair-callout-pill {
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.25;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 2px solid #fef08a;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 12px rgba(251, 191, 36, 0.55);
-  white-space: nowrap;
-  text-align: center;
-}
-
-.stair-callout-sub {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #fef9c3;
-  margin-top: 1px;
-}
-
-.stair-callout-arrow {
-  font-size: 26px;
-  line-height: 1;
-  color: #facc15;
-  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
-}
-
-@keyframes stairCalloutJump {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-10px); }
-}
 /* =========================================================
    10-SECOND IDLE FULL-SCREEN FROST & WINTER DIORAMA
    ========================================================= */
@@ -3060,7 +3032,6 @@
     <div class="hud-progress-track"><div id="hud-progress-bar" class="hud-progress-bar"></div></div>
   </div>
 </div>
-<!-- Fixed-Size Jumping Guide Callout for Stairs / Directions -->
 <!-- Corner Stairs / Elevator Reminder -->
 <button
   id="stair-guide-callout"
@@ -3068,12 +3039,6 @@
   onclick="dismissStairGuide()"
   title="Click to dismiss"
 >Click on the Stairs/Elevator to Progress</button>
-  <span class="stair-callout-pill">
-    Click Here
-    <span class="stair-callout-sub">Tap the stairs icon on the map to change floors</span>
-  </span>
-  <span class="stair-callout-arrow">↓</span>
-</button>
 
 <!-- Mappedin Indoor Map Frames (Double-Buffer Swap) -->
 <iframe id="map-frame" class="campus-map-frame" src="about:blank" allow="geolocation"></iframe>
@@ -3694,7 +3659,7 @@
 <script>
   const DEFAULT_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
   const BASE_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760";
-  const GEMINI_API_KEY = "AQ.Ab8RN6KCkwoqp9rJYwrFbqVJbUQh2GLoIgoJetyYGz5HpsSazw";
+  const AI_PROXY_URL = "https://uit-campus-ai.YOUR-SUBDOMAIN.workers.dev";
 
   const DEFAULT_DIRECTORY = [
     { name: "Dr. Dipti Tiwari(HOD)", cat: "HOD Cabin", role: "HOD, Applied Sciences (Chemistry)", bio: "Head of the Department of Applied Sciences at UIT Prayagraj. She specializes in Chemistry and oversees first-year academic coordination.", aliases: "dipti tiwari hod mam chemistry applied sciences" },
@@ -5156,7 +5121,7 @@ if (!robotIsAngry) {
       const isHelloOrBye = /\b(hi|hello|hey|hii+|namaste|namaskar|hola|good\s+(morning|afternoon|evening)|bye|goodbye|alvida)\b/i.test(question);
       setRobotState(isHelloOrBye ? "wave" : "nod", isHelloOrBye ? 2600 : 1500);
     }
-    const hasGeminiKey = Boolean(GEMINI_API_KEY && GEMINI_API_KEY !== "PASTE_YOUR_GEMINI_API_KEY_HERE");
+    const hasGeminiKey = Boolean(AI_PROXY_URL && !AI_PROXY_URL.includes("YOUR-SUBDOMAIN"));
     addMsg(escapeHtml(question), "msg-user");
     input.value = "";
 
@@ -5271,12 +5236,11 @@ if (!robotIsAngry) setRobotState("thinking");
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       try {
-        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+        const res = await fetch(AI_PROXY_URL, {
           method: "POST",
           signal: controller.signal,
           headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": GEMINI_API_KEY
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemGuide }] },
@@ -5652,7 +5616,13 @@ db.collection("campus_data").doc("groups").onSnapshot((doc) => {
           introBadge.classList.remove("pop-center", "dock-left");
         }
       }
+if (typeof window.positionSupermanInOpenSky === "function") {
+      requestAnimationFrame(window.positionSupermanInOpenSky);
     }
+    if (typeof window.positionBatmanInOpenSky === "function") {
+      requestAnimationFrame(window.positionBatmanInOpenSky);
+    }
+   }
     updateSettingsVisibility();
     updateMaintenanceTabVisibility();
     updateFeaturesUI();
@@ -5662,7 +5632,11 @@ db.collection("campus_data").doc("groups").onSnapshot((doc) => {
     }
     if (typeof window.positionBatmanInOpenSky === "function") {
       requestAnimationFrame(window.positionBatmanInOpenSky);
-    }}
+    }
+    if (typeof alignMapBelowHeader === "function") {
+      requestAnimationFrame(alignMapBelowHeader);
+    }
+  }
 
   function triggerRoleAnimation(userRole, displayName, hasCustomNickname) {
     const role = (userRole || "").toLowerCase().trim();
@@ -7168,23 +7142,25 @@ db.collection("campus_meta").doc("features").onSnapshot((doc) => {
 
       const topRect = topBar.getBoundingClientRect();
       const ctrlRect = controls.getBoundingClientRect();
-      const heroW = superman.offsetWidth || 28;
+      const heroW = superman.offsetWidth || 24;
 
       if (window.innerWidth <= 680 && brand) {
-        // Mobile Row 1: place Superman cleanly in the open sky between brand & buttons
         const brandRect = brand.getBoundingClientRect();
-        const gapLeft = brandRect.right - topRect.left;
-        const gapRight = ctrlRect.left - topRect.left;
-        const gapWidth = gapRight - gapLeft;
+        const wrappedToNextRow = ctrlRect.top >= brandRect.bottom - 4;
 
         superman.style.right = "auto";
-        if (gapWidth >= heroW + 4) {
-          superman.style.left = `${gapLeft + (gapWidth - heroW) / 2}px`;
-          superman.style.top = "5px";
+        if (wrappedToNextRow) {
+          // Extra-narrow phone fallback: keep Superman in the open right sky on Row 1
+          superman.style.left = `${Math.max(brandRect.right - topRect.left + 8, topRect.width - heroW - 14)}px`;
+          superman.style.top = "4px";
         } else {
-          // Fallback on extra-narrow phones: hover cleanly above the gap edge
-          superman.style.left = `${Math.max(gapLeft - 4, gapRight - heroW)}px`;
-          superman.style.top = "2px";
+          // Normal Row 1: center Superman in the open sky between brand & controls
+          const gapLeft = brandRect.right - topRect.left;
+          const gapRight = ctrlRect.left - topRect.left;
+          const gapWidth = gapRight - gapLeft;
+
+          superman.style.left = `${gapLeft + (gapWidth - heroW) / 2}px`;
+          superman.style.top = gapWidth >= heroW + 4 ? "4px" : "0px";
         }
       } else if (searchWrap) {
         // Desktop / Laptop: hover in open sky just to the left of the Sun/controls
