@@ -4255,6 +4255,7 @@
           <input type="password" id="login-pass" placeholder="Enter password" />
         </div>
         <button class="primary-btn" onclick="handleLogin()">Sign In</button>
+        <button class="primary-btn" style="margin-top:10px" onclick="googleLogin()">Sign in with Google</button>
         <button type="button" class="small-btn" style="width:100%; margin-top:8px; padding:8px; color:#38bdf8;" onclick="openForgotPassword()">🔑 Forgot Password?</button>
       </div>
 
@@ -7341,6 +7342,7 @@ db.collection("campus_data").doc("groups").onSnapshot((doc) => {
   }
 
   function saveUsers(users) {
+        users = users.map(({ password, pass, ...u }) => u);
     const cleanUsers = JSON.parse(JSON.stringify(users));
     CLOUD_USERS = cleanUsers;
     localStorage.setItem("uit_users", JSON.stringify(cleanUsers));
@@ -7362,13 +7364,7 @@ db.collection("campus_data").doc("groups").onSnapshot((doc) => {
   function getCurrentUser() {
     const authUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
     
-    if (!authUser || authUser.isAnonymous) {
-      const cached = localStorage.getItem("uit_cached_user");
-      if (cached) {
-        try { return JSON.parse(cached); } catch (e) {}
-      }
-      return null;
-    }
+        if (!authUser || authUser.isAnonymous || !authUser.emailVerified) return null;
 
     const email = (authUser.email || "").toLowerCase();
     const profile = window.currentUserProfile || {};
@@ -7622,93 +7618,37 @@ if (typeof window.positionSupermanInOpenSky === "function") {
     document.getElementById("reg-otp-input").value = "";
   }
 
-  async function sendRegistrationOTP() {
-    const name = document.getElementById("reg-name").value.trim();
-    const email = document.getElementById("reg-email").value.trim().toLowerCase();
-    const pass = document.getElementById("reg-pass").value;
-    const confirm = document.getElementById("reg-confirm").value;
-    const btn = document.getElementById("send-otp-btn");
-
-    document.getElementById("auth-msg").style.display = "none";
-
-    if (!name || !email || !pass) return showAuthError("Please fill in all fields.");
-    if (!email.endsWith("@gmail.com")) return showAuthError("Please enter a valid @gmail.com address.");
-    if (pass.length < 4) return showAuthError("Password must be at least 4 characters.");
-    if (pass !== confirm) return showAuthError("Password and Confirm Password do not match.");
-
-    const users = getUsers();
-    const existingIdx = users.findIndex(u => u.email.toLowerCase() === email);
-    if (existingIdx !== -1 && users[existingIdx].password) {
-      return showAuthError("This Gmail is already registered. Please Sign In.");
-    }
-
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-    pendingRegistration = { name, email, pass, otpCode, expiresAt: Date.now() + 5 * 60 * 1000 };
-
-    btn.disabled = true;
-    btn.textContent = "Sending OTP...";
-
+    async function sendRegistrationOTP() {
+    const val = id => document.getElementById(id).value;
+    const name = val("reg-name").trim();
+    const email = val("reg-email").trim().toLowerCase();
+    const pass = val("reg-pass");
+    if (!name || !email.endsWith("@gmail.com")) return showAuthError("Enter your name and a valid Gmail.");
+    if (pass.length < 8) return showAuthError("Password must be at least 8 characters.");
+    if (pass !== val("reg-confirm")) return showAuthError("Passwords do not match.");
     try {
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_name: name,
-        to_email: email,
-        otp_code: otpCode
-      });
-      document.getElementById("reg-step-1").style.display = "none";
-      document.getElementById("reg-step-2").style.display = "block";
-      document.getElementById("otp-sent-info").textContent = "We sent a 6-digit OTP to " + email + ". Enter it within 5 minutes:";
+      const cred = await firebase.auth().createUserWithEmailAndPassword(email, pass);
+      await db.collection("users").doc(cred.user.uid)
+        .set({ name, email, role: "user", nickname: "", createdAt: Date.now() });
+      await cred.user.sendEmailVerification();
+      await firebase.auth().signOut();
+      alert("Verification link sent. Open it in Gmail, then sign in.");
+      switchAuthTab("login");
     } catch (err) {
-      console.error("EmailJS Error:", err);
-      showAuthError("Failed to send OTP email. Check your EmailJS keys and internet connection.");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "📩 Send 6-Digit OTP to Gmail";
+      showAuthError(err.message);
     }
   }
-
-  async function verifyAndCreateAccount() {
-    const enteredOtp = document.getElementById("reg-otp-input").value.trim();
-
-    if (!pendingRegistration) return showAuthError("Session expired. Please request a new OTP.");
-    if (Date.now() > pendingRegistration.expiresAt) {
-      resetRegisterSteps();
-      return showAuthError("OTP expired after 5 minutes. Please request a new code.");
-    }
-    if (enteredOtp !== pendingRegistration.otpCode) {
-      return showAuthError("Incorrect OTP code. Please check your Gmail inbox and try again.");
-    }
-
-    const { name, email, pass } = pendingRegistration;
-
+  async function googleLogin() {
     try {
-      // 1. Create real account in Firebase Authentication
-      const cred = await firebase.auth().createUserWithEmailAndPassword(email, pass);
-
-      // 2. Save profile in /users/{uid} matching your new security rules
-      const profileData = {
-        name: name,
-        email: email,
-        role: (email === PRIMARY_OWNER_EMAIL) ? "owner" : "user",
-        nickname: "",
-        createdAt: Date.now()
-      };
-
-      await db.collection("users").doc(cred.user.uid).set(profileData);
-      window.currentUserProfile = profileData;
-
-      pendingRegistration = null;
-      resetRegisterSteps();
+      const { user } = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      const ref = db.collection("users").doc(user.uid);
+      if (!(await ref.get()).exists) {
+        await ref.set({ name: user.displayName, email: user.email, role: "user", nickname: "", createdAt: Date.now() });
+      }
       closeModal("auth-modal");
-      if (typeof window.showAppToast === "function") {
-        window.showAppToast("✅ Account created and signed in!", "success");
-      }
+      location.reload();
     } catch (err) {
-      console.error("Registration Error:", err);
-      if (err.code === "auth/email-already-in-use") {
-        showAuthError("This Gmail is already registered. Please Sign In.");
-      } else {
-        showAuthError(err.message);
-      }
+      showAuthError(err.code || err.message);
     }
   }
 
@@ -7719,7 +7659,12 @@ if (typeof window.positionSupermanInOpenSky === "function") {
     if (!email || !pass) return showAuthError("Enter your Gmail and password.");
 
     try {
-      await firebase.auth().signInWithEmailAndPassword(email, pass);
+            const cred = await firebase.auth().signInWithEmailAndPassword(email, pass);
+      if (!cred.user.emailVerified) {
+        await cred.user.sendEmailVerification().catch(e => alert(e.code));
+        await firebase.auth().signOut();
+        return showAuthError("Verify your email first. Check Gmail for the link, then sign in again.");
+      }
       closeModal("auth-modal");
       if (typeof window.showAppToast === "function") {
         window.showAppToast("✅ Signed in successfully!", "success");
@@ -9659,24 +9604,22 @@ let strikeCleanupTimer = null;
       }
     }
 
-    function playMetallicTun(pitchMultiplier = 1) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      [520 * pitchMultiplier, 1180 * pitchMultiplier].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = idx === 0 ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.45);
-        gain.gain.setValueAtTime(idx === 0 ? 0.35 : 0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.46);
-      });
+        let nailCtx, lastTun = 0;
+    function playMetallicTun(pitch = 1) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || Date.now() - lastTun < 120) return;
+      lastTun = Date.now();
+      nailCtx = nailCtx || new AC();   // reuse one, so sound keeps working
+      nailCtx.resume();
+      const now = nailCtx.currentTime;
+      const osc = nailCtx.createOscillator(), gain = nailCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520 * pitch, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain).connect(nailCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.31);
     }
 
     if (nailAnchor && nailHead) {
@@ -11741,7 +11684,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
     };
     bindEnter("login-pass", handleLogin);
     bindEnter("login-email", handleLogin);
-    bindEnter("reg-otp-input", verifyAndCreateAccount);
     bindEnter("forgot-email", sendForgotPasswordOTP);
     bindEnter("forgot-confirm-pass", verifyAndResetPassword);
     bindEnter("dir-to-input", submitDirectionsPopup);
@@ -13830,6 +13772,168 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   build(0);
 })();
 </script>
+<style>
+@media (max-width: 768px) {
+  /* Directions: compact bottom sheet */
+  #directions-modal { align-items: flex-end !important; padding: 0 !important; }
+  #directions-modal .modal-card { width: 100% !important; max-width: 100% !important; max-height: 55dvh !important; overflow-y: auto; padding: 10px 12px !important; border-radius: 16px 16px 0 0 !important; }
+  #directions-modal .modal-head { margin-bottom: 4px !important; padding-bottom: 4px !important; }
+  #directions-modal h3 { font-size: 14px !important; margin: 0 !important; }
+  #directions-modal .form-group { margin-bottom: 6px !important; }
+  #directions-modal label { font-size: 11px !important; margin-bottom: 2px !important; }
+  #directions-modal input { padding: 7px 10px !important; font-size: 16px !important; }
+  #directions-modal button { padding: 7px 10px !important; font-size: 12px !important; }
+  #dir-from-quick-chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; margin-top: 4px; }
+  #dir-from-quick-chips > * { flex: 0 0 auto; }
+
+  /* AI chat: shorter window */
+  #ai-chat-box { height: 60dvh !important; max-height: 60dvh !important; }
+  #ai-chat-box .chat-header { padding: 6px 10px !important; font-size: 12px !important; }
+  #ai-chat-box .chat-input-row { padding: 6px !important; }
+  #ai-chat-box .msg { font-size: 12.5px !important; padding: 7px 10px !important; }
+
+  /* Moving description strip */
+  .campus-ticker-bar { padding-top: 2px !important; padding-bottom: 2px !important; min-height: 0 !important; height: 24px !important; overflow: hidden; }
+  .campus-ticker-track { font-size: 11px !important; }
+}
+</style>
+<style>
+@media (max-width: 768px) {
+  .live-campus-beacon { display: none !important; }
+
+  /* Fit all header buttons on screen */
+  .user-controls { overflow: visible !important; flex-wrap: nowrap; gap: 4px !important; }
+  #manage-campus-btn, #settings-btn { width: 32px !important; min-width: 32px !important; padding: 0 0 0 7px !important; overflow: hidden; white-space: nowrap; word-spacing: 30px; text-align: left; }
+  #user-badge-btn { max-width: 135px !important; flex-shrink: 0; font-size: 10px !important; }
+
+  /* Less lag */
+  #ambient-particles-canvas { display: none !important; }
+  .modal-overlay, .modal-card, #ai-chat-box { animation-duration: .18s !important; transition-duration: .18s !important; }
+  .top-bar, #hero-skyline-layer { transition: none !important; }
+  .modal-card { box-shadow: none !important; }
+}
+/* Smoother walking animals in the top bar */
+@keyframes tbWalk {
+  0% { transform: translateX(0) scaleX(-1); } 49.9% { transform: translateX(calc(100vw - 30px)) scaleX(-1); }
+  50% { transform: translateX(calc(100vw - 30px)) scaleX(1); } 100% { transform: translateX(0) scaleX(1); }
+}
+</style>
+<style>
+@media (max-width: 768px) {
+  /* Strip between ? and Ask Campus AI */
+  #m-dock { position: fixed; left: 62px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 1200; background: rgba(15,23,42,.92); border-radius: 14px; padding: 2px 4px; overflow: hidden; }
+  #m-dock .campus-ticker-bar { position: static !important; height: 16px !important; border: 0 !important; background: none !important; }
+  #m-dock .campus-ticker-track { font-size: 10px !important; }
+  #m-dock #chip-slider-wrapper { position: static !important; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; }
+  #m-dock .chip-nav-arrow { display: none !important; }
+  #m-dock #chip-bar { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 4px; padding: 2px 0 !important; }
+  #m-dock #chip-bar > * { flex: 0 0 auto; font-size: 11px !important; padding: 4px 8px !important; min-height: 0 !important; }
+  #ai-toggle-btn { font-size: 12px !important; padding: 10px 12px !important; }
+
+  /* Full map */
+  .campus-map-frame { top: var(--mt) !important; height: calc(100dvh - var(--mt)) !important; }
+  #map-loader, #map-scan-fx { top: var(--mt) !important; }
+
+  /* Small AI window */
+  #ai-chat-box { left: auto !important; right: 8px !important; width: 62vw !important; min-width: 220px; height: 32dvh !important; min-height: 240px; max-height: 32dvh !important; }
+  #ai-chat-box .chat-header span { font-size: 10px !important; }
+  #ai-chat-box .msg { font-size: 11px !important; }
+
+  /* Bigger gear, same circle */
+  #settings-btn { font-size: 21px !important; padding-left: 4px !important; }
+
+  /* Pause effects while using the map */
+  body.map-busy .top-bar *, body.map-busy #m-dock *, body.map-busy #ai-toggle-btn * { animation-play-state: paused !important; }
+}
+</style>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+
+  // Ice off = no ice message
+  const ice = $("#idle-frost-overlay");
+  if (ice) new MutationObserver(() => {
+    const off = localStorage.getItem("uit_feature_ice_mode") === "false";
+    if (off) ice.style.setProperty("display", "none", "important");
+    else ice.style.removeProperty("display");
+  }).observe(ice, { attributes: true, attributeFilter: ["class"] });
+
+  if (window.innerWidth > 768) return;
+
+  const dock = document.createElement("div");
+  dock.id = "m-dock";
+  [".campus-ticker-bar", "#chip-slider-wrapper"].forEach(s => $(s) && dock.appendChild($(s)));
+  document.body.appendChild(dock);
+
+  function layout() {
+    const bar = $(".top-bar"), ai = $("#ai-toggle-btn"), brand = $(".top-bar .brand"), hero = $("#superman-hero");
+    if (bar) document.documentElement.style.setProperty("--mt", Math.ceil(bar.getBoundingClientRect().bottom) + "px");
+    if (ai && ai.offsetWidth) dock.style.right = (window.innerWidth - ai.getBoundingClientRect().left + 6) + "px";
+    if (bar && brand && hero) {
+      const b = bar.getBoundingClientRect(), r = brand.getBoundingClientRect();
+      hero.style.setProperty("left", (r.right - b.left + 4) + "px", "important");
+      hero.style.setProperty("top", (r.top - b.top + r.height / 2 - hero.offsetHeight / 2) + "px", "important");
+      hero.style.setProperty("right", "auto", "important");
+    }
+  }
+  layout();
+  setInterval(layout, 1000);
+
+  // Close AI chat when a map search starts
+  const hud = window.startRoomSearchHUD;
+  if (hud) window.startRoomSearchHUD = function (...args) {
+    const box = $("#ai-chat-box");
+    if (box && box.style.display === "flex") toggleAI();
+    return hud.apply(this, args);
+  };
+
+  window.addEventListener("blur", () => document.body.classList.add("map-busy"));
+  window.addEventListener("focus", () => document.body.classList.remove("map-busy"));
+  document.addEventListener("touchstart", () => document.body.classList.remove("map-busy"), { passive: true });
+})();
+</script>
+<style>
+@media (max-width: 768px) {
+  /* Slim strip between our search bar and the map search bar */
+  #m-dock { top: var(--mt) !important; bottom: auto !important; left: 0 !important; right: 0 !important; height: 44px; border-radius: 0; padding: 0 6px; background: #0f172a; }
+  #m-dock .campus-ticker-bar { height: 14px !important; line-height: 14px; }
+  #m-dock #chip-bar { padding: 1px 0 !important; }
+  #m-dock #chip-bar > * { height: 26px; padding: 2px 8px !important; }
+  .campus-map-frame { top: calc(var(--mt) + 44px) !important; height: calc(100dvh - var(--mt) - 44px) !important; }
+  #map-loader, #map-scan-fx { top: calc(var(--mt) + 44px) !important; }
+
+  /* Room details between ? and Ask Campus AI */
+  #bio-toast { position: fixed !important; left: 62px !important; right: var(--aiw, 175px) !important; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; width: auto !important; min-width: 0 !important; max-height: 84px !important; overflow-y: auto; padding: 5px 7px !important; margin: 0 !important; transform: none !important; animation: none !important; }
+  #bio-toast .faculty-card-title { font-size: 10.5px !important; margin: 0 14px 0 0 !important; }
+  #bio-toast .faculty-card-role, #bio-toast .faculty-card-bio { font-size: 9.5px !important; margin: 0 !important; }
+  #bio-toast .bio-toast-actions { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 4px; margin-top: 3px !important; padding-top: 3px !important; }
+  #bio-toast .bio-action-btn { flex: 0 0 auto; font-size: 10px !important; padding: 4px 7px !important; min-height: 0 !important; }
+  #bio-toast-close { top: 2px !important; right: 2px !important; font-size: 13px !important; }
+
+  /* Gear centred in its circle */
+  #settings-btn { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; word-spacing: 0 !important; }
+}
+
+/* Remove the "melt the ice" message */
+.frost-wake-hint { display: none !important; }
+</style>
+<script>
+(function () {
+  if (window.innerWidth > 768) return;
+  const gear = document.getElementById("settings-btn");
+  if (gear) gear.textContent = "⚙️";
+  setInterval(() => {
+    const ai = document.getElementById("ai-toggle-btn");
+    if (ai && ai.offsetWidth) document.documentElement.style.setProperty("--aiw",
+      (window.innerWidth - ai.getBoundingClientRect().left + 6) + "px");
+  }, 1000);
+})();
+</script>
+<style>
+@media (max-width: 768px) {
+  #ai-chat-box { height: 64dvh !important; max-height: 64dvh !important; }
+}
+</style>
 </body>
 </html>
 
