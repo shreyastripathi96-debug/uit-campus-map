@@ -13934,6 +13934,69 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   #ai-chat-box { height: 64dvh !important; max-height: 64dvh !important; }
 }
 </style>
+<style>
+/* Circling colour: draw at the real screen size */
+#ai-border-canvas { width: 100% !important; height: 100% !important; }
+
+/* Superman sits right beside the title */
+.top-bar .brand { display: inline-flex !important; align-items: center; gap: 4px; overflow: visible !important; }
+.top-bar .brand #superman-hero { position: static !important; width: 24px !important; height: 24px !important; flex: 0 0 24px; }
+
+/* Straight arrow next to Directions */
+#mobile-chip-expand-btn { font-size: 0 !important; transform: none !important; rotate: none !important; width: 26px !important; height: 26px !important; min-width: 26px; padding: 0 !important; justify-content: center; align-items: center; }
+#mobile-chip-expand-btn > * { display: none; }
+#mobile-chip-expand-btn::before { content: none !important; }
+#mobile-chip-expand-btn::after { content: "›"; font-size: 20px; line-height: 1; transform: none; }
+#mobile-chip-expand-btn:has(+ .expanded-sideways)::after { content: "‹"; }
+</style>
+<script>
+(function () {
+  const brand = document.querySelector(".top-bar .brand");
+  const hero = document.getElementById("superman-hero");
+  if (brand && hero) brand.appendChild(hero);
+
+  // Keep our loading screen up long enough for the map to finish
+  const MIN_MS = 12000;   // change to 15000 if Mappedin's loader still shows
+  window.addEventListener("DOMContentLoaded", () => {
+    const hide = window.hideMapLoader;
+    if (!hide) return;
+    let waiting = false;
+    window.hideMapLoader = function () {
+            const skipped = window.event && window.event.type === "click";
+      const left = skipped ? 0 : MIN_MS - performance.now();
+      if (left <= 0) return hide();
+      if (!waiting) { waiting = true; setTimeout(hide, left); }
+    };
+  });
+})();
+</script>
+<style>
+@media (max-width: 768px) {
+  /* One slim row: Directions fits its own size, promotion text fills the rest */
+  #m-dock { display: flex !important; flex-direction: row-reverse; align-items: center; gap: 6px; height: 30px !important; padding: 0 4px !important; }
+  #m-dock #chip-slider-wrapper { flex: 0 0 auto; width: auto !important; max-width: 100%; }
+  #m-dock #chip-bar { width: auto !important; padding: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  #m-dock .campus-ticker-bar { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  #m-dock #chip-slider-wrapper:has(.expanded-sideways) { flex: 1 1 auto; min-width: 0; }
+  #m-dock:has(.expanded-sideways) .campus-ticker-bar { display: none !important; }
+  .campus-map-frame { top: calc(var(--mt) + 30px) !important; height: calc(100dvh - var(--mt) - 30px) !important; }
+  #map-loader, #map-scan-fx { top: calc(var(--mt) + 30px) !important; }
+}
+
+/* Pause our animations while the map is first loading */
+body.booting .top-bar *, body.booting #m-dock *, body.booting #ai-toggle-btn *, body.booting #ai-btn-robot-dock * { animation-play-state: paused !important; }
+</style>
+<script>
+document.body.classList.add("booting");
+setTimeout(() => document.body.classList.remove("booting"), 18000);
+</script>
+<style>
+@media (max-width: 768px) {
+  .top-bar { padding-bottom: 20px !important; }
+  .top-bar .tb-x { z-index: 3; bottom: 1px !important; font-size: 16px !important; opacity: 1 !important; }
+  .top-bar .tb-fly { bottom: 5px !important; }
+}
+</style>
 </body>
 </html>
 
