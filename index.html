@@ -15,7 +15,6 @@
 <link rel="dns-prefetch" href="https://uit-campus-ai.shreyastripathi96.workers.dev" />
 
   <!-- Non-blocking (defer) SDKs so the map starts loading first -->
-  <script defer type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -750,7 +749,7 @@
     .darkness-control-row {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
     }
 
     .celestial-preview-circle {
@@ -908,13 +907,7 @@
       color: #38bdf8;
       transform: scale(1.18);
     }
-    .darkness-control-row {
-      gap: 10px;
-    }
-    .darkness-slider-wrap {
-      min-width: 0;
-    }
-    .settings-dark-toggle-btn {
+        .settings-dark-toggle-btn {
       flex-shrink: 0;
       padding: 8px 12px;
       border-radius: 20px;
@@ -1182,28 +1175,6 @@
       right: 16px;
       width: 355px;
       max-width: calc(100vw - 32px);
-      height: 450px;
-      max-height: calc(100dvh - 140px);
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid #475569;
-      border-radius: 16px;
-      display: none;
-      flex-direction: column;
-      z-index: 1003;
-      overflow: hidden;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
-      transform-origin: bottom right;
-      animation: smoothOpen05 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    #ai-chat-box {
-      position: fixed;
-      bottom: 72px;
-      right: 16px;
-      width: 355px;
-      max-width: calc(100vw - 32px);
       height: 500px;
       max-height: calc(100dvh - 140px);
       backdrop-filter: blur(12px);
@@ -1219,15 +1190,6 @@
       animation: smoothOpen05 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    #ai-background-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      border-radius: inherit;
-    }
 
     .chat-header {
       background: #0f172a;
@@ -1367,116 +1329,7 @@
     }
     #bg-layer svg { display: block; }
     
-    .bg-fall {
-      position: absolute;
-      top: -10%;
-      animation: bgFall linear infinite;
-      user-select: none;
-      pointer-events: none;
-      z-index: 5;
-      opacity: 0.9;
-    }
-    .bg-rise {
-      position: absolute;
-      bottom: -10%;
-      animation: bgRise linear infinite;
-      user-select: none;
-      pointer-events: none;
-      z-index: 5;
-      opacity: 0.9;
-    }
-    .bg-swim {
-      position: absolute;
-      left: -15%;
-      width: 130%;
-      animation: bgSwim linear infinite;
-      user-select: none;
-      pointer-events: none;
-      z-index: 5;
-      opacity: 0.95;
-    }
-    .bg-swim span {
-      display: inline-block;
-      transform: scaleX(-1);
-    }
-    .bg-star {
-      position: absolute;
-      color: #fff;
-      animation: bgTwinkle ease-in-out infinite alternate;
-      user-select: none;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .bg-shoot {
-      position: absolute;
-      top: 60px;
-      left: 0;
-      width: 70px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #fff);
-      animation: bgShoot 7s linear infinite;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .bg-sway {
-      transform-box: fill-box;
-      transform-origin: 50% 100%;
-      animation: bgSway 4s ease-in-out infinite alternate;
-    }
-    .bg-glow {
-      animation: bgGlow 1s ease-in-out infinite alternate;
-    }
-    .bg-monkey {
-      position: absolute;
-      top: 62px;
-      left: 0;
-      width: 74px;
-      pointer-events: none;
-      z-index: 6;
-    }
-    .bg-monkey .l1, .bg-monkey .l2 {
-      transform-origin: 0 0;
-      animation: bgLimb .45s ease-in-out infinite alternate;
-    }
-    .bg-monkey .l2 { animation-delay: -.45s; }
-
-    @keyframes bgFall {
-      0% { transform: translateY(-5px) rotate(0deg); opacity: 0; }
-      10% { opacity: 1; }
-      90% { opacity: 1; }
-      100% { transform: translateY(480px) rotate(360deg); opacity: 0; }
-    }
-    @keyframes bgRise {
-      0% { transform: translateY(5px); opacity: 0; }
-      15% { opacity: 1; }
-      85% { opacity: 1; }
-      100% { transform: translateY(-480px); opacity: 0; }
-    }
-    @keyframes bgSwim {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(100%); }
-    }
-    @keyframes bgTwinkle {
-      0% { opacity: 0.15; transform: scale(0.8); }
-      100% { opacity: 1; transform: scale(1.2); }
-    }
-    @keyframes bgShoot {
-      0%, 85% { transform: translate(-80px, 0) rotate(25deg); opacity: 0; }
-      88% { opacity: 1; }
-      100% { transform: translate(380px, 180px) rotate(25deg); opacity: 0; }
-    }
-    @keyframes bgSway {
-      0% { transform: rotate(-4deg); }
-      100% { transform: rotate(4deg); }
-    }
-    @keyframes bgGlow {
-      to { filter: brightness(1.5) drop-shadow(0 0 8px #fbbf24); }
-    }
-    @keyframes bgLimb {
-      from { transform: rotate(-35deg); }
-      to { transform: rotate(35deg); }
-    }
-
+   
     /* =========================================================
        MODALS, FORMS & LISTS
        ========================================================= */
@@ -2156,14 +2009,7 @@
         height: 36px;
         font-size: 17px;
       }
-      #share-room-pill {
-        bottom: 50px;
-        left: 54px;
-        font-size: 11.5px;
-        padding: 6px 10px;
-        max-width: calc(100vw - 210px);
-      }
-      #bio-toast {
+       #bio-toast {
         bottom: 96px;
         left: 10px;
         width: calc(100vw - 20px);
@@ -2325,7 +2171,11 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 75%);
+     background:
+        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at center, #1e293b 0%, #0f172a 78%);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
       color: #e2e8f0;
       font-size: 14px;
       font-weight: 600;
@@ -2335,25 +2185,7 @@
       opacity: 0;
       pointer-events: none;
     }
-    .map-spinner {
-      width: 40px;
-      height: 40px;
-      border: 3.5px solid rgba(56, 189, 248, 0.25);
-      border-top-color: #38bdf8;
-      border-radius: 50%;
-      animation: mapSpin 0.8s linear infinite;
-    }
-    @keyframes mapSpin {
-      to { transform: rotate(360deg); }
-    }
-    #map-loader {
-      background:
-        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-        radial-gradient(circle at center, #1e293b 0%, #0f172a 78%);
-      background-size: 32px 32px, 32px 32px, 100% 100%;
-    }
-    .loader-radar-wrap {
+     .loader-radar-wrap {
       position: relative;
       width: 96px;
       height: 96px;
@@ -2618,26 +2450,6 @@
       display: block;
       width: 100%;
       height: 100%;
-    }
-
-    .frost-wake-hint {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.58);
-      border: 1px solid rgba(186, 230, 253, 0.55);
-      color: #e0f2fe;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      pointer-events: none;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
     }
 
     @property --rgb-angle {
@@ -3163,7 +2975,6 @@
         width: auto;
         max-width: none;
         bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-        height: min(500px, calc(100dvh - 110px));
         max-height: calc(100dvh - 96px);
         z-index: 1500 !important;
       }
@@ -3824,13 +3635,7 @@
       opacity: 1;
       transform: scale(1);
     }
-    .skyline-theme-hero {
-      position: absolute;
-      pointer-events: none;
-      z-index: 4;
-      transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1), opacity 2s ease;
-    }
-
+    
     body[data-top-theme="city"] .top-bar { background: linear-gradient(180deg, #0c1e3e 0%, #163263 100%); }
     body[data-top-theme="city"].dark-map-mode .top-bar { background: linear-gradient(180deg, #040814 0%, #0b132b 100%); }
 
@@ -3855,13 +3660,6 @@
     body[data-top-theme="sakura"] .top-bar { background: linear-gradient(180deg, #831843 0%, #db2777 55%, #fbcfe8 100%); }
     body[data-top-theme="sakura"].dark-map-mode .top-bar { background: linear-gradient(180deg, #09090b 0%, #1f1225 60%, #500724 100%); }
 
-    .hero-glide {
-      animation: heroGlide 4s ease-in-out infinite alternate;
-    }
-    @keyframes heroGlide {
-      0% { transform: translateY(0) rotate(0deg); }
-      100% { transform: translateY(-7px) rotate(4deg); }
-    }
   </style>
 </head>
 <body>
@@ -3968,7 +3766,6 @@
   <div id="bio-toast-content"></div>
 </div>
 
-<!-- Fast Map Loading Overlay -->
 <!-- Fast Map Loading Overlay -->
 <div id="map-loader">
   <div class="loader-radar-wrap">
@@ -4280,17 +4077,6 @@
           <button id="send-otp-btn" class="primary-btn" onclick="sendRegistrationOTP()">📩 Send 6-Digit OTP to Gmail</button>
         </div>
 
-        <div id="reg-step-2" style="display:none;">
-          <p id="otp-sent-info" style="font-size:12.5px; color:#38bdf8; margin-bottom:10px;"></p>
-          <div class="form-group">
-            <label>Enter 6-Digit OTP from Gmail</label>
-            <input type="text" id="reg-otp-input" maxlength="6" placeholder="123456" style="letter-spacing:4px; font-size:16px; text-align:center;" />
-          </div>
-          <button class="primary-btn" onclick="verifyAndCreateAccount()">✅ Verify OTP & Create Account</button>
-          <button class="small-btn" style="width:100%; margin-top:8px; padding:7px;" onclick="resetRegisterSteps()">← Change Email / Resend</button>
-        </div>
-      </div>
-
       <div id="forgot-form" style="display:none;">
         <div id="forgot-step-1">
           <p style="font-size:12.5px; color:#cbd5e1; margin-bottom:10px;">Enter your registered Gmail to receive a 6-digit reset OTP:</p>
@@ -4301,26 +4087,6 @@
           <button id="forgot-send-otp-btn" class="primary-btn" onclick="sendForgotPasswordOTP()">📩 Send Reset OTP</button>
           <button type="button" class="small-btn" style="width:100%; margin-top:8px; padding:7px;" onclick="switchAuthTab('login')">← Back to Sign In</button>
         </div>
-
-        <div id="forgot-step-2" style="display:none;">
-          <p id="forgot-otp-info" style="font-size:12.5px; color:#38bdf8; margin-bottom:10px;"></p>
-          <div class="form-group">
-            <label>6-Digit OTP</label>
-            <input type="text" id="forgot-otp-input" maxlength="6" placeholder="123456" style="letter-spacing:4px; font-size:16px; text-align:center;" />
-          </div>
-          <div class="form-group">
-            <label>New Password</label>
-            <input type="password" id="forgot-new-pass" placeholder="Enter new password" />
-          </div>
-          <div class="form-group">
-            <label>Confirm New Password</label>
-            <input type="password" id="forgot-confirm-pass" placeholder="Confirm new password" />
-          </div>
-          <button class="primary-btn" onclick="verifyAndResetPassword()">✅ Reset Password</button>
-          <button type="button" class="small-btn" style="width:100%; margin-top:8px; padding:7px;" onclick="resetForgotSteps()">← Change Email / Resend</button>
-        </div>
-      </div>
-    </div>
 
     <!-- Logged-in Profile View -->
     <div id="profile-wrap" style="display:none; width:100%; background:rgba(255,255,255,0.07); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:16px; margin-top:6px;">
@@ -4426,10 +4192,6 @@
         <input type="text" id="new-loc-role" placeholder="e.g., Assistant Prof, CSE (Python)" />
       </div>
       <div class="form-group">
-      <label>Category / Group</label>
-      <select id="edit-loc-cat"></select>
-    </div>
-      <div class="form-group">
         <label>Brief Introduction / Floor & Block Info</label>
         <textarea id="new-loc-bio" rows="2" placeholder="e.g., Teaches Python & AI. Cabin is on Block C, 2nd Floor."></textarea>
       </div>
@@ -4497,6 +4259,7 @@
       <label>Name</label>
       <input type="text" id="edit-loc-name" />
     </div>
+<div class="form-group"><label>Category / Group</label><select id="edit-loc-cat"></select></div>
     <div class="form-group">
       <label>Department / Role (Short Title)</label>
       <input type="text" id="edit-loc-role" />
@@ -4678,8 +4441,6 @@
 <!-- 10-Second Idle Full-Screen Frost & Winter Diorama -->
 <div id="idle-frost-overlay">
   <canvas id="idle-frost-canvas"></canvas>
-  <div class="frost-wake-hint">❄️ Move or tap anywhere to melt the ice</div>
-</div>
 
 <script>
   const DEFAULT_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
@@ -4813,30 +4574,6 @@
     { name: "Female faculty washroom", cat: "Washroom", aliases: "female faculty washroom" }
   ];
 
-  /* =========================================================
-     PASSWORD HASHING HELPER (SHA-256)
-     ========================================================= */
-  async function hashPassword(plain) {
-    if (!plain) return "";
-    try {
-      if (window.crypto && window.crypto.subtle) {
-        const data = new TextEncoder().encode(plain);
-        const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-        return "sha256:" + Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-      }
-    } catch (e) {}
-    return plain;
-  }
-
-  async function verifyPassword(enteredPlain, storedPass) {
-    if (!storedPass) return false;
-    if (storedPass.startsWith("sha256:")) {
-      const enteredHash = await hashPassword(enteredPlain);
-      return enteredHash === storedPass;
-    }
-    // Backward compatible with legacy plaintext passwords
-    return enteredPlain === storedPass;
-  }
 
   /* =========================================================
      SEARCH, CHIPS & MAPPEDIN FOCUS
@@ -5095,7 +4832,6 @@ window.addEventListener("message", (event) => {
     }
     frameReadyMap[activeMapFrameId] = true;
     mappedinMessagingReady = true;
-    if (typeof window.scheduleHideMapLoader === "function") window.scheduleHideMapLoader();
     if (!standbyCleanReady && !silentClearToken && !pendingLoadSwap) {
       schedulePrewarmCleanBuffer(1500);
     }
@@ -5131,25 +4867,30 @@ window.addEventListener("message", (event) => {
       schedulePrewarmCleanBuffer(1500);
     }
 
+    const payload = event.data.payload || {};
+    const hasMapState = Boolean(
+      payload.floor ||
+      payload.building ||
+      (Array.isArray(payload.location) ? payload.location.length > 0 : payload.location)
+    );
+
     // 3) If user searched before initial map finished booting, run it immediately on THIS frame (no 2nd download!)
     if (pendingQueuedAction) {
       const queued = pendingQueuedAction;
       pendingQueuedAction = null;
       clearQueuedRetries();
-      if (typeof window.scheduleHideMapLoader === "function") window.scheduleHideMapLoader();
+      if (hasMapState && typeof window.scheduleHideMapLoader === "function") window.scheduleHideMapLoader();
       executeQueuedMapAction(queued);
       return;
     }
 
-    if (typeof window.scheduleHideMapLoader === "function") window.scheduleHideMapLoader();
-    const payload = event.data.payload || {};
+    if (hasMapState && typeof window.scheduleHideMapLoader === "function") window.scheduleHideMapLoader();
     const inDirections = payload.state === "/directions";
-    const toList = Array.isArray(payload.location) ? payload.location : (payload.location ? [payload.location] : []);
-    const fromList = Array.isArray(payload.departure) ? payload.departure : (payload.departure ? [payload.departure] : []);
-    const hasTo = toList.length > 0;
-    const hasFrom = fromList.length > 0;
-    const currentFloor = payload.floor || null;
-// --- Two-way clear sync: Mappedin → Our Main Search Bar ---
+   const toList = Array.isArray(payload.location) ? payload.location : (payload.location ? [payload.location] : []);
+ const fromList = Array.isArray(payload.departure) ? payload.departure : (payload.departure ? [payload.departure] : []);
+ const hasTo = toList.length > 0;
+ const hasFrom = fromList.length > 0;
+ const currentFloor = payload.floor || null;
     const isNowEmpty = !inDirections && !hasTo && !hasFrom;
     if (hasTo || hasFrom || inDirections) {
       hadMappedinSelection = true;
@@ -6434,20 +6175,7 @@ cancelPendingStep2Route();
     }
   }
 
-  function toggleAI() {
-    const box = document.getElementById("ai-chat-box");
-    const opening = box.style.display !== "flex";
-    box.style.display = opening ? "flex" : "none";
-
-    if (opening) {
-      hideDockRobot();
-      resetRobotMood(); // Always back to calm/normal on reopen
-      setRobotState("wave", 1600);
-    } else {
-      scheduleRobotPeek();
-    }
-  }
-
+  
   // Start the first 15–30s idle peek/sit timer on page load
   window.addEventListener("DOMContentLoaded", () => {
     scheduleRobotPeek();
@@ -7017,7 +6745,6 @@ if (!robotIsAngry) setRobotState("thinking");
         "CAMPUS LOCATIONS: [" + directorySummary + "]. " +
         "Only mention a location if the user is actually looking for a place/route, and use its exact name.";
 
-      aiChatHistory.push({ role: "user", parts: [{ text: question }] });
 
       aiChatHistory.push({ role: "user", parts: [{ text: question }] });
       // Keep last 10 turns and ensure history starts with "user"
@@ -7035,8 +6762,8 @@ if (!robotIsAngry) setRobotState("thinking");
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemGuide }] },
-            contents: aiChatHistory,
+            systemInstruction: { parts: [{ text: systemGuide + " This app was made by Shreyas Tripathi. Use the chat so far to answer follow-up questions." }] },
+            contents: window.chatContext(),
             generationConfig: {
               maxOutputTokens: 1200,
               temperature: 0.85
@@ -7201,9 +6928,7 @@ const stageEl = document.getElementById("ai-robot-stage");
 
   let db = null;
   function initCloudServices() {
-    if (typeof emailjs !== "undefined") {
-      emailjs.init({ publicKey: "mUGPFPg6TheLibyZW" });
-    }
+    
     if (!db && typeof firebase !== "undefined" && firebaseConfig.apiKey !== "PASTE_YOUR_FIREBASE_API_KEY") {
       if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
@@ -7583,7 +7308,6 @@ if (typeof window.positionSupermanInOpenSky === "function") {
     renderDevelopers();
     if (typeof updateDarkModeToggleBtn === "function") updateDarkModeToggleBtn();
     document.getElementById("settings-modal").style.display = "flex";
-    document.getElementById("settings-modal").style.display = "flex";
   }
 
   function switchAuthTab(tab) {
@@ -7600,22 +7324,6 @@ if (typeof window.positionSupermanInOpenSky === "function") {
     const el = document.getElementById("auth-msg");
     el.textContent = msg;
     el.style.display = "block";
-  }
-
-  /* =========================================================
-     EMAILJS OTP VERIFICATION
-     ========================================================= */
-  const EMAILJS_PUBLIC_KEY = "mUGPFPg6TheLibyZW";
-  const EMAILJS_SERVICE_ID = "service_c1lmvwb";
-  const EMAILJS_TEMPLATE_ID = "template_qoapqms";
-  let pendingRegistration = null;
-
-  function resetRegisterSteps() {
-    pendingRegistration = null;
-    document.getElementById("auth-msg").style.display = "none";
-    document.getElementById("reg-step-1").style.display = "block";
-    document.getElementById("reg-step-2").style.display = "none";
-    document.getElementById("reg-otp-input").value = "";
   }
 
     async function sendRegistrationOTP() {
@@ -8143,13 +7851,9 @@ function isIceModeEnabled() {
   function toggleIceModeFeature(enabled) {
     if (!isOwnerOrDev()) return;
     localStorage.setItem("uit_feature_ice_mode", enabled ? "true" : "false");
-    const hint = document.querySelector(".frost-wake-hint");
     const overlay = document.getElementById("idle-frost-overlay");
     if (!enabled) {
       if (overlay) overlay.classList.remove("active");
-      if (hint) hint.style.setProperty("display", "none", "important");
-    } else {
-      if (hint) hint.style.removeProperty("display");
     }
     if (typeof window.syncIceModeState === "function") window.syncIceModeState();
     if (db) {
@@ -8431,8 +8135,13 @@ const iceRow = document.getElementById("feature-ice-mode-row");
   /* =========================================================
      SUGGESTIONS, COMPLAINTS & BLACKLIST / BAN SYSTEM
      ========================================================= */
-  let CLOUD_FEEDBACK_CACHE = JSON.parse(localStorage.getItem("campus_feedback_v1") || "[]");
-  let CLOUD_BANS_CACHE = JSON.parse(localStorage.getItem("campus_banned_users_v1") || "[]");
+  let CLOUD_FEEDBACK_CACHE = JSON.parse(localStorage.getItem("campus_feedback_v2") || "[]");
+  let CLOUD_BANS_CACHE = JSON.parse(localStorage.getItem("campus_banned_users_v2") || "[]");
+  let MY_BAN_RECORD = null;
+  let feedbackUnsub = null;
+  let myBanUnsub = null;
+  let allBansUnsub = null;
+  let lastModerationListenerKey = "";
 
   function updateSettingsVisibility() {
     const user = getEffectiveUser();
@@ -8445,13 +8154,7 @@ const iceRow = document.getElementById("feature-ice-mode-row");
 
   function saveFeedbackData(list) {
     CLOUD_FEEDBACK_CACHE = list;
-    localStorage.setItem("campus_feedback_v1", JSON.stringify(list));
-    if (db) {
-      db.collection("campus_meta").doc("feedback").set({
-        items: list,
-        updatedAt: Date.now()
-      }).catch(err => console.warn("Feedback cloud save failed:", err));
-    }
+    localStorage.setItem("campus_feedback_v2", JSON.stringify(list));
   }
 
   function openFeedbackModal() {
@@ -8459,6 +8162,7 @@ const iceRow = document.getElementById("feature-ice-mode-row");
     if (!user || !user.email || user.role === "guest") {
       return alert("Please login with Gmail to submit suggestions or complaints.");
     }
+    refreshModerationListeners(true);
     const modal = document.getElementById("feedbackModal");
     modal.style.zIndex = "9999";
     document.getElementById("feedbackPostingAs").innerText = `Logged in as: ${user.email} (${(user.role || "user").toUpperCase()})`;
@@ -8472,18 +8176,21 @@ const iceRow = document.getElementById("feature-ice-mode-row");
     document.getElementById("feedbackModal").style.display = "none";
   }
 
-  function submitFeedback() {
+  async function submitFeedback() {
     const currentUser = getEffectiveUser();
-    if (!currentUser || !currentUser.email) return alert("Please sign in first.");
+    const authUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+    if (!currentUser || !currentUser.email || !authUser) return alert("Please sign in first.");
+    if (!db) return alert("Database not connected. Please try again.");
 
     const type = document.getElementById("feedbackType").value;
-    const text = document.getElementById("feedbackText").value.trim();
+    const text = document.getElementById("feedbackText").value.trim().slice(0, 2000);
     if (!text) return alert("Please write your message first.");
 
-    const list = getFeedbackData();
-    list.unshift({
-      id: Date.now(),
-      email: currentUser.email.toLowerCase(),
+    const id = Date.now();
+    const item = {
+      id: id,
+      uid: authUser.uid,
+      email: authUser.email.toLowerCase(),
       name: getDisplayName(currentUser),
       role: currentUser.role || "user",
       type: type,
@@ -8491,42 +8198,56 @@ const iceRow = document.getElementById("feature-ice-mode-row");
       time: new Date().toLocaleString(),
       reply: "",
       repliedBy: ""
-    });
-    saveFeedbackData(list);
-    document.getElementById("feedbackText").value = "";
-    renderFeedbackList();
-  }
+    };
 
-  function replyToFeedback(id) {
-    const currentUser = getEffectiveUser();
-    if (!currentUser || !currentUser.email) return;
-
-    const input = document.getElementById("replyInput_" + id);
-    if (!input || !input.value.trim()) return;
-    const list = getFeedbackData();
-    const item = list.find(x => x.id === id);
-    if (item) {
-      item.reply = input.value.trim();
-      item.repliedBy = `${currentUser.email} (${currentUser.role})`;
-      saveFeedbackData(list);
-      renderFeedbackList();
+    try {
+      await db.collection("feedback").doc(String(id)).set(item);
+      document.getElementById("feedbackText").value = "";
+      if (typeof window.showAppToast === "function") window.showAppToast("✅ Submitted!", "success");
+    } catch (err) {
+      console.warn("Feedback submit error:", err);
+      alert("Could not submit feedback: " + (err.message || err.code));
     }
   }
 
-  function deleteFeedback(id) {
+  async function replyToFeedback(id) {
+    const currentUser = getEffectiveUser();
+    if (!currentUser || !currentUser.email || !db) return;
+
+    const input = document.getElementById("replyInput_" + id);
+    if (!input || !input.value.trim()) return;
+
+    try {
+      await db.collection("feedback").doc(String(id)).update({
+        reply: input.value.trim().slice(0, 2000),
+        repliedBy: `${currentUser.email} (${currentUser.role})`
+      });
+      input.value = "";
+    } catch (err) {
+      console.warn("Feedback reply error:", err);
+      alert("Could not send reply: " + (err.message || err.code));
+    }
+  }
+
+  async function deleteFeedback(id) {
     const user = getEffectiveUser();
     const myRole = (user && user.role) ? user.role.toLowerCase() : "guest";
     if (!["owner", "dev", "admin"].includes(myRole)) {
       return alert("Permission Denied: Only Owner, Dev, or Admin can delete suggestions.");
     }
-    if (!confirm("Delete this suggestion/complaint for everyone?")) return;
+    if (!db || !confirm("Delete this suggestion/complaint for everyone?")) return;
 
-    saveFeedbackData(getFeedbackData().filter(item => item.id !== id));
-    renderFeedbackList();
+    try {
+      await db.collection("feedback").doc(String(id)).delete();
+    } catch (err) {
+      console.warn("Feedback delete error:", err);
+      alert("Could not delete: " + (err.message || err.code));
+    }
   }
 
   function renderFeedbackList() {
     const container = document.getElementById("feedbackList");
+    if (!container) return;
     const all = getFeedbackData();
     const user = getEffectiveUser();
     const role = (user && user.role) ? user.role.toLowerCase() : "guest";
@@ -8541,10 +8262,10 @@ const iceRow = document.getElementById("feature-ice-mode-row");
     container.innerHTML = visible.map(item => `
       <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; font-size:12.5px;">
         <div style="display:flex; justify-content:space-between; align-items:center; color:#38bdf8; font-size:11px; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
-          <span><b>${item.type}</b> • From: <b>${item.email}</b></span>
+          <span><b>${escapeHtml(item.type)}</b> • From: <b>${escapeHtml(item.email)}</b></span>
           <div style="display:flex; align-items:center; gap:6px;">
-            <span style="color:#94a3b8;">${item.time}</span>
-            ${isStaff ? `<button class="danger-btn" style="padding:2px 6px; font-size:10.5px;" onclick="deleteFeedback(${item.id})">Delete</button>` : ""}
+            <span style="color:#94a3b8;">${escapeHtml(item.time)}</span>
+            ${isStaff ? `<button class="danger-btn" style="padding:2px 6px; font-size:10.5px;" onclick="deleteFeedback('${escapeJsAttr(item.id)}')">Delete</button>` : ""}
           </div>
         </div>
         <div style="color:#f8fafc; margin-bottom:6px;">${escapeHtml(item.text)}</div>
@@ -8556,8 +8277,8 @@ const iceRow = document.getElementById("feature-ice-mode-row");
         ` : ""}
         ${isStaff ? `
           <div style="display:flex; gap:6px; margin-top:8px;">
-            <input type="text" id="replyInput_${item.id}" placeholder="Write reply..." style="flex:1; padding:5px 8px; font-size:12px; border-radius:6px; border:1px solid #475569; background:#1e293b; color:#fff;">
-            <button class="small-btn" onclick="replyToFeedback(${item.id})">Reply</button>
+            <input type="text" id="replyInput_${escapeHtml(item.id)}" placeholder="Write reply..." style="flex:1; padding:5px 8px; font-size:12px; border-radius:6px; border:1px solid #475569; background:#1e293b; color:#fff;">
+            <button class="small-btn" onclick="replyToFeedback('${escapeJsAttr(item.id)}')">Reply</button>
           </div>
         ` : ""}
       </div>
@@ -8568,13 +8289,7 @@ const iceRow = document.getElementById("feature-ice-mode-row");
 
   function saveBannedUsers(list) {
     CLOUD_BANS_CACHE = list;
-    localStorage.setItem("campus_banned_users_v1", JSON.stringify(list));
-    if (db) {
-      db.collection("campus_meta").doc("bans").set({
-        items: list,
-        updatedAt: Date.now()
-      }).catch(err => console.warn("Bans cloud save failed:", err));
-    }
+    localStorage.setItem("campus_banned_users_v2", JSON.stringify(list));
   }
 
   function getTargetRoleByEmail(email) {
@@ -8582,9 +8297,9 @@ const iceRow = document.getElementById("feature-ice-mode-row");
     return found ? found.role : "user";
   }
 
-  function banUserByGmail() {
+  async function banUserByGmail() {
     const currentUser = getEffectiveUser();
-    if (!currentUser || !currentUser.email) return alert("Please sign in first.");
+    if (!currentUser || !currentUser.email || !db) return alert("Please sign in first.");
 
     const email = document.getElementById("banEmailInput").value.trim().toLowerCase();
     const duration = document.getElementById("banDurationInput").value;
@@ -8611,28 +8326,32 @@ const iceRow = document.getElementById("feature-ice-mode-row");
       ? null
       : Date.now() + (parseInt(duration, 10) * 24 * 60 * 60 * 1000);
 
-    const banned = getBannedUsers().filter(b => b.email !== email);
-    banned.push({
+    const record = {
       email: email,
       targetRole: targetRole,
       reason: reason,
       durationLabel: duration === "permanent" ? "Permanent" : `${duration} Day(s)`,
       expiresAt: expiresAt,
-      bannedBy: `${currentUser.email} (${myRole})`
-    });
+      bannedBy: `${currentUser.email} (${myRole})`,
+      updatedAt: Date.now()
+    };
 
-    saveBannedUsers(banned);
-    document.getElementById("banEmailInput").value = "";
-    document.getElementById("banReasonInput").value = "";
-    renderBannedUsersList();
-    alert(`${email} has been banned (${duration === "permanent" ? "Permanent" : duration + " days"}).`);
+    try {
+      await db.collection("bans").doc(email).set(record);
+      document.getElementById("banEmailInput").value = "";
+      document.getElementById("banReasonInput").value = "";
+      alert(`${email} has been banned (${duration === "permanent" ? "Permanent" : duration + " days"}).`);
+    } catch (err) {
+      console.warn("Ban error:", err);
+      alert("Could not ban user: " + (err.message || err.code));
+    }
   }
 
-  function unbanUser(email) {
+  async function unbanUser(email) {
     const currentUser = getEffectiveUser();
-    if (!currentUser) return;
-    const banned = getBannedUsers();
-    const record = banned.find(b => b.email === email);
+    if (!currentUser || !db) return;
+    const cleanEmail = String(email || "").toLowerCase();
+    const record = getBannedUsers().find(b => b.email === cleanEmail);
     if (!record) return;
 
     const myRole = currentUser.role;
@@ -8643,8 +8362,12 @@ const iceRow = document.getElementById("feature-ice-mode-row");
       return alert("Permission Denied: Developers cannot unban an Owner.");
     }
 
-    saveBannedUsers(banned.filter(b => b.email !== email));
-    renderBannedUsersList();
+    try {
+      await db.collection("bans").doc(cleanEmail).delete();
+    } catch (err) {
+      console.warn("Unban error:", err);
+      alert("Could not unblock user: " + (err.message || err.code));
+    }
   }
 
   function renderBannedUsersList() {
@@ -8653,12 +8376,16 @@ const iceRow = document.getElementById("feature-ice-mode-row");
 
     const now = Date.now();
     const currentBans = getBannedUsers();
-    const activeBans = currentBans.filter(b => !b.expiresAt || b.expiresAt > now);
-
-    // Only write to Firestore when an expired ban actually needs removal
-    if (activeBans.length !== currentBans.length) {
-      saveBannedUsers(activeBans);
-    }
+    const activeBans = [];
+    currentBans.forEach((b) => {
+      if (b.expiresAt && b.expiresAt <= now) {
+        if (db && isStaffMember()) {
+          db.collection("bans").doc(String(b.email).toLowerCase()).delete().catch(() => {});
+        }
+      } else {
+        activeBans.push(b);
+      }
+    });
 
     if (activeBans.length === 0) {
       container.innerHTML = `<div style="color:#94a3b8; font-size:12px;">No active bans.</div>`;
@@ -8668,41 +8395,100 @@ const iceRow = document.getElementById("feature-ice-mode-row");
     container.innerHTML = activeBans.map(b => `
       <div class="list-row" style="flex-direction:row; justify-content:space-between; align-items:center;">
         <div>
-          <div style="font-weight:600; color:#f8fafc;">${b.email} <span style="color:#facc15; font-size:11px;">(${b.durationLabel})</span></div>
-          <div style="font-size:11px; color:#94a3b8;">Reason: ${b.reason}</div>
+          <div style="font-weight:600; color:#f8fafc;">${escapeHtml(b.email)} <span style="color:#facc15; font-size:11px;">(${escapeHtml(b.durationLabel)})</span></div>
+          <div style="font-size:11px; color:#94a3b8;">Reason: ${escapeHtml(b.reason)}</div>
         </div>
-        <button class="small-btn" style="background:#16a34a; border:none;" onclick="unbanUser('${b.email}')">Unblock</button>
+        <button class="small-btn" style="background:#16a34a; border:none;" onclick="unbanUser('${escapeJsAttr(b.email)}')">Unblock</button>
       </div>
     `).join("");
   }
 
-  function checkActiveBanLockout() {
+  function applyBanLockoutUI() {
     const user = getCurrentUser();
-    const now = Date.now();
-    const currentBans = getBannedUsers();
-    const activeBans = currentBans.filter(b => !b.expiresAt || b.expiresAt > now);
-
-    if (activeBans.length !== currentBans.length) {
-      saveBannedUsers(activeBans);
-    }
-
     const screen = document.getElementById("banLockScreen");
-    if (!user || !user.email) {
-      if (screen) screen.style.display = "none";
+    if (!screen) return;
+
+    if (!user || !user.email || !MY_BAN_RECORD) {
+      screen.style.display = "none";
       return;
     }
 
-    const match = activeBans.find(b => b.email === user.email.toLowerCase());
-    if (match && screen) {
-      document.getElementById("banAccountLabel").innerText = `Account: ${match.email}`;
-      document.getElementById("banReasonDisplay").innerText = match.reason;
-      document.getElementById("banExpiryDisplay").innerText = match.expiresAt
-        ? `Ban expires on: ${new Date(match.expiresAt).toLocaleString()}`
-        : "Duration: Permanent Ban";
-      screen.style.display = "flex";
-    } else if (screen) {
+    const now = Date.now();
+    if (MY_BAN_RECORD.expiresAt && MY_BAN_RECORD.expiresAt <= now) {
+      MY_BAN_RECORD = null;
       screen.style.display = "none";
+      return;
     }
+
+    document.getElementById("banAccountLabel").innerText = `Account: ${MY_BAN_RECORD.email}`;
+    document.getElementById("banReasonDisplay").innerText = MY_BAN_RECORD.reason || "Account suspended";
+    document.getElementById("banExpiryDisplay").innerText = MY_BAN_RECORD.expiresAt
+      ? `Ban expires on: ${new Date(MY_BAN_RECORD.expiresAt).toLocaleString()}`
+      : "Duration: Permanent Ban";
+    screen.style.display = "flex";
+  }
+
+  function refreshModerationListeners(force = false) {
+    if (!db) return;
+    const authUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+    const effUser = getEffectiveUser();
+    const email = (authUser && !authUser.isAnonymous && authUser.emailVerified) ? authUser.email.toLowerCase() : "";
+    const isStaff = Boolean(effUser && ["owner", "dev", "admin"].includes((effUser.role || "").toLowerCase()));
+    const key = `${authUser ? authUser.uid : ""}|${email}|${isStaff}`;
+
+    if (!force && key === lastModerationListenerKey) return;
+    lastModerationListenerKey = key;
+
+    if (feedbackUnsub) { feedbackUnsub(); feedbackUnsub = null; }
+    if (myBanUnsub) { myBanUnsub(); myBanUnsub = null; }
+    if (allBansUnsub) { allBansUnsub(); allBansUnsub = null; }
+
+    if (!email) {
+      CLOUD_FEEDBACK_CACHE = [];
+      CLOUD_BANS_CACHE = [];
+      MY_BAN_RECORD = null;
+      localStorage.removeItem("campus_feedback_v2");
+      localStorage.removeItem("campus_banned_users_v2");
+      applyBanLockoutUI();
+      return;
+    }
+
+    // 1. Feedback listener (staff = all docs; normal user = ONLY their own docs)
+    const fbQuery = isStaff
+      ? db.collection("feedback")
+      : db.collection("feedback").where("uid", "==", authUser.uid);
+
+    feedbackUnsub = fbQuery.onSnapshot((snap) => {
+      const items = snap.docs
+        .map(d => ({ ...d.data(), id: d.data().id || d.id }))
+        .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+      saveFeedbackData(items);
+      const modal = document.getElementById("feedbackModal");
+      if (modal && modal.style.display === "flex") renderFeedbackList();
+    }, (err) => console.warn("Feedback listener error:", err));
+
+    // 2. User's own ban doc listener
+    myBanUnsub = db.collection("bans").doc(email).onSnapshot((doc) => {
+      MY_BAN_RECORD = doc.exists ? doc.data() : null;
+      applyBanLockoutUI();
+    }, (err) => console.warn("Ban check listener error:", err));
+
+    // 3. Full bans list listener (staff only)
+    if (isStaff) {
+      allBansUnsub = db.collection("bans").onSnapshot((snap) => {
+        const list = snap.docs.map(d => ({ ...d.data(), email: (d.data().email || d.id).toLowerCase() }));
+        saveBannedUsers(list);
+        renderBannedUsersList();
+      }, (err) => console.warn("Bans list listener error:", err));
+    } else {
+      CLOUD_BANS_CACHE = [];
+      localStorage.removeItem("campus_banned_users_v2");
+    }
+  }
+
+  function checkActiveBanLockout() {
+    refreshModerationListeners(false);
+    applyBanLockoutUI();
   }
 
   async function logoutBannedUser() {
@@ -8728,23 +8514,7 @@ const iceRow = document.getElementById("feature-ice-mode-row");
       }
     });
 
-    db.collection("campus_meta").doc("feedback").onSnapshot((doc) => {
-      if (doc.exists && Array.isArray(doc.data().items)) {
-        CLOUD_FEEDBACK_CACHE = doc.data().items;
-        localStorage.setItem("campus_feedback_v1", JSON.stringify(CLOUD_FEEDBACK_CACHE));
-        const modal = document.getElementById("feedbackModal");
-        if (modal && modal.style.display === "flex") renderFeedbackList();
-      }
-    });
-
-    db.collection("campus_meta").doc("bans").onSnapshot((doc) => {
-      if (doc.exists && Array.isArray(doc.data().items)) {
-        CLOUD_BANS_CACHE = doc.data().items;
-        localStorage.setItem("campus_banned_users_v1", JSON.stringify(CLOUD_BANS_CACHE));
-        renderBannedUsersList();
-        checkActiveBanLockout();
-      }
-    });
+    refreshModerationListeners(true);
 db.collection("campus_meta").doc("features").onSnapshot((doc) => {
       if (doc.exists && doc.data() && typeof doc.data().iceMode === "boolean") {
         localStorage.setItem("uit_feature_ice_mode", doc.data().iceMode ? "true" : "false");
@@ -8760,7 +8530,7 @@ let lightningListenerReady = false;
         lastHandledStrike = ts || 0;
         return;
       }
-      if (ts && ts > lastHandledStrike && (Date.now() - ts) < 10000) {
+      if (ts && ts > lastHandledStrike) {
         lastHandledStrike = ts;
         if (typeof window.triggerRemoteLightning === "function") {
           window.triggerRemoteLightning();
@@ -8974,49 +8744,7 @@ let lightningListenerReady = false;
       }
       bldgContainer.appendChild(bldg);
     });
-    function positionSupermanInOpenSky() {
-      const superman = document.getElementById("superman-hero");
-      const brand = document.querySelector(".top-bar .brand");
-      const searchWrap = document.querySelector(".top-bar .quick-search-wrap");
-      const controls = document.querySelector(".top-bar .user-controls");
-      if (!superman || !controls) return;
-
-      const topRect = topBar.getBoundingClientRect();
-      const ctrlRect = controls.getBoundingClientRect();
-      const heroW = superman.offsetWidth || 24;
-
-      if (window.innerWidth <= 680 && brand) {
-        const brandRect = brand.getBoundingClientRect();
-        const wrappedToNextRow = ctrlRect.top >= brandRect.bottom - 4;
-
-        superman.style.right = "auto";
-        if (wrappedToNextRow) {
-          // Extra-narrow phone fallback: keep Superman in the open right sky on Row 1
-          superman.style.left = `${Math.max(brandRect.right - topRect.left + 8, topRect.width - heroW - 14)}px`;
-          superman.style.top = "4px";
-        } else {
-          // Normal Row 1: center Superman in the open sky between brand & controls
-          const gapLeft = brandRect.right - topRect.left;
-          const gapRight = ctrlRect.left - topRect.left;
-          const gapWidth = gapRight - gapLeft;
-
-          superman.style.left = `${gapLeft + (gapWidth - heroW) / 2}px`;
-          superman.style.top = gapWidth >= heroW + 4 ? "4px" : "0px";
-        }
-      } else if (searchWrap) {
-        // Desktop / Laptop: hover in open sky just to the left of the Sun/controls
-        const searchRect = searchWrap.getBoundingClientRect();
-        const minLeft = (searchRect.right - topRect.left) + 10;
-        const idealLeft = (ctrlRect.left - topRect.left) - heroW - 14;
-        superman.style.right = "auto";
-        superman.style.left = `${Math.max(minLeft, idealLeft)}px`;
-        superman.style.top = "10px";
-      }
-    }
-
-    window.positionSupermanInOpenSky = positionSupermanInOpenSky;
-    window.addEventListener("resize", positionSupermanInOpenSky);
-    setTimeout(positionSupermanInOpenSky, 100);
+    
     function positionBatmanInOpenSky() {
       const batman = document.getElementById("batman-perched");
       const brand = document.querySelector(".top-bar .brand");
@@ -9113,6 +8841,7 @@ let strikeCleanupTimer = null;
         }, 1050);
       }
     }
+window.triggerRemoteLightning = triggerLightningStrike;
 
     window.triggerInstantLightning = function () {
       if (!isOwnerOrDev()) return;
@@ -9815,12 +9544,7 @@ initCloudServices();
       }, 220);
     }, 2200) : null;
 
-    let mapLoaderHideTimer = null;
-    let mapReadyReceived = false;
-    const isFirstUncachedVisit = localStorage.getItem("uit_map_cached_once") !== "true";
-    const readyBufferMs = isFirstUncachedVisit ? 2600 : 1200;
-    const loadFallbackMs = isFirstUncachedVisit ? 6500 : 4000;
-    const maxCapMs = isFirstUncachedVisit ? 13000 : 9500;
+    let mapLoaderHideTimer = setTimeout(() => window.hideMapLoader(), 6000);
 
     // Optional subtle "Show Map" skip pill that fades in after 4s
     let skipLoaderBtn = null;
@@ -9844,25 +9568,20 @@ initCloudServices();
 
     window.hideMapLoader = function () {
       clearTimeout(mapLoaderHideTimer);
-      if (mapReadyReceived) localStorage.setItem("uit_map_cached_once", "true");
       if (mapLoaderEl && !mapLoaderEl.classList.contains("hidden")) {
         mapLoaderEl.classList.add("hidden");
+        document.body.classList.remove("booting");
         if (loaderTipTimer) clearInterval(loaderTipTimer);
       }
     };
 
-    window.scheduleHideMapLoader = function (delayMs) {
-      if (!mapLoaderEl || mapLoaderEl.classList.contains("hidden")) return;
-      mapReadyReceived = true;
-      if (loaderTipEl) loaderTipEl.textContent = "🏗️ Finishing 3D building tiles...";
-      clearTimeout(mapLoaderHideTimer);
-      const wait = typeof delayMs === "number" ? delayMs : readyBufferMs;
-      mapLoaderHideTimer = setTimeout(() => window.hideMapLoader(), wait);
+    window.scheduleHideMapLoader = function () {
+      // Fixed 6s loader — ignore early/late Mappedin events
     };
 
     if (mapFrameEl && mapLoaderEl) {
       mapFrameEl.addEventListener("load", () => {
-initialMapLoaded = true;
+        initialMapLoaded = true;
         if (pendingQueuedAction && !mappedinMessagingReady) {
           const a = pendingQueuedAction;
           const url = a.kind === "location"
@@ -9871,12 +9590,7 @@ initialMapLoaded = true;
           const lbl = a.kind === "location" ? a.name : `${a.from} → ${a.to}`;
           sendQueuedActionWithRetries(a, url, lbl, mapSwapToken);
         }
-        if (mapFrameEl.src && mapFrameEl.src !== "about:blank" && !mapReadyReceived) {
-          mapLoaderHideTimer = setTimeout(() => window.hideMapLoader(), loadFallbackMs);
-        }
       });
-
-      setTimeout(() => window.hideMapLoader(), maxCapMs);
     }
     loadDirectory();
     setDarknessLevel(localStorage.getItem("uit_darkness_level") || 5, false);
@@ -11357,8 +11071,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
     }
   }
 
-  /* --- Forgot Password via Existing EmailJS OTP --- */
-  let pendingPasswordReset = null;
 
   function openForgotPassword() {
     document.getElementById("auth-msg").style.display = "none";
@@ -11367,19 +11079,8 @@ const introBadgeEl = document.getElementById("role-intro-badge");
     document.getElementById("login-form").style.display = "none";
     document.getElementById("register-form").style.display = "none";
     document.getElementById("forgot-form").style.display = "block";
-    resetForgotSteps();
     const loginEmail = document.getElementById("login-email").value.trim();
     if (loginEmail) document.getElementById("forgot-email").value = loginEmail;
-  }
-
-  function resetForgotSteps() {
-    pendingPasswordReset = null;
-    document.getElementById("auth-msg").style.display = "none";
-    document.getElementById("forgot-step-1").style.display = "block";
-    document.getElementById("forgot-step-2").style.display = "none";
-    document.getElementById("forgot-otp-input").value = "";
-    document.getElementById("forgot-new-pass").value = "";
-    document.getElementById("forgot-confirm-pass").value = "";
   }
 
   async function sendForgotPasswordOTP() {
@@ -11447,7 +11148,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
     setTimeout(() => {
       if (typeof alignMapBelowHeader === "function") alignMapBelowHeader();
       if (typeof alignDockWidgets === "function") alignDockWidgets();
-      if (typeof window.positionSupermanInOpenSky === "function") window.positionSupermanInOpenSky();
       if (typeof window.positionBatmanInOpenSky === "function") window.positionBatmanInOpenSky();
     }, 220);
   });
@@ -11685,7 +11385,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
     bindEnter("login-pass", handleLogin);
     bindEnter("login-email", handleLogin);
     bindEnter("forgot-email", sendForgotPasswordOTP);
-    bindEnter("forgot-confirm-pass", verifyAndResetPassword);
     bindEnter("dir-to-input", submitDirectionsPopup);
 
     // Haptic on 3D nail tap
@@ -13601,14 +13300,14 @@ const introBadgeEl = document.getElementById("role-intro-badge");
 
     <h4>5. Privacy &amp; Data Notice</h4>
     <ul>
-      <li><b>Account Data:</b> When you register, your Name, Gmail, encrypted (hashed) password, Display Nickname, and submitted Suggestions/Complaints are stored in <b>Firebase</b> solely for sign-in, OTP verification/reset (via <b>EmailJS</b>), and feedback replies. We never sell your data or show ads.</li>
+      <li><b>Account Data:</b> When you register, your Name, Gmail, encrypted (hashed) password, Display Nickname, and submitted Suggestions/Complaints are stored in <b>Firebase</b> solely for sign-in, OTP verification/reset (via <b>Firebase</b>), and feedback replies. We never sell your data or show ads.</li>
       <li><b>Device Preferences:</b> Saved rooms (★), recent searches, current spot (📍 I'm Here), Dark Mode, and Lite Mode settings are stored locally on your device.</li>
       <li><b>Third-Party Services:</b> Interactive maps are powered by <b>Mappedin</b>, and AI chat messages are processed via <b>Google Gemini</b>.</li>
       <li><b>Data Removal:</b> Once signed in, you may request account or submission deletion anytime via <b>💬 Suggestions / Complaints</b> inside <b>Settings</b>, or by contacting the support email below.</li>
     </ul>
 
     <h4>6. Availability &amp; Contact</h4>
-    <p>This service is provided <b>"as is"</b> and may be paused for maintenance or updated anytime without prior notice. For account deletion, copyright, or campus data requests, contact: <b>your-support-email@gmail.com</b></p>
+    <p>This service is provided <b>"as is"</b> and may be paused for maintenance or updated anytime without prior notice. For account deletion, copyright, or campus data requests, contact: <b>shreyastripathi96@gmail.com</b></p>
   `;
 
   function injectTermsUI() {
@@ -13787,7 +13486,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   #dir-from-quick-chips > * { flex: 0 0 auto; }
 
   /* AI chat: shorter window */
-  #ai-chat-box { height: 60dvh !important; max-height: 60dvh !important; }
   #ai-chat-box .chat-header { padding: 6px 10px !important; font-size: 12px !important; }
   #ai-chat-box .chat-input-row { padding: 6px !important; }
   #ai-chat-box .msg { font-size: 12.5px !important; padding: 7px 10px !important; }
@@ -13835,7 +13533,7 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   #map-loader, #map-scan-fx { top: var(--mt) !important; }
 
   /* Small AI window */
-  #ai-chat-box { left: auto !important; right: 8px !important; width: 62vw !important; min-width: 220px; height: 32dvh !important; min-height: 240px; max-height: 32dvh !important; }
+  #ai-chat-box { left: auto !important; right: 8px !important; width: 62vw !important; min-width: 220px; min-height: 240px; }
   #ai-chat-box .chat-header span { font-size: 10px !important; }
   #ai-chat-box .msg { font-size: 11px !important; }
 
@@ -13895,7 +13593,7 @@ const introBadgeEl = document.getElementById("role-intro-badge");
 <style>
 @media (max-width: 768px) {
   /* Slim strip between our search bar and the map search bar */
-  #m-dock { top: var(--mt) !important; bottom: auto !important; left: 0 !important; right: 0 !important; height: 44px; border-radius: 0; padding: 0 6px; background: #0f172a; }
+  #m-dock { top: var(--mt) !important; bottom: auto !important; left: 0 !important; right: 0 !important; border-radius: 0; padding: 0 6px; background: #0f172a; }
   #m-dock .campus-ticker-bar { height: 14px !important; line-height: 14px; }
   #m-dock #chip-bar { padding: 1px 0 !important; }
   #m-dock #chip-bar > * { height: 26px; padding: 2px 8px !important; }
@@ -13914,8 +13612,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   #settings-btn { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; word-spacing: 0 !important; }
 }
 
-/* Remove the "melt the ice" message */
-.frost-wake-hint { display: none !important; }
 </style>
 <script>
 (function () {
@@ -13954,20 +13650,6 @@ const introBadgeEl = document.getElementById("role-intro-badge");
   const brand = document.querySelector(".top-bar .brand");
   const hero = document.getElementById("superman-hero");
   if (brand && hero) brand.appendChild(hero);
-
-  // Keep our loading screen up long enough for the map to finish
-  const MIN_MS = 12000;   // change to 15000 if Mappedin's loader still shows
-  window.addEventListener("DOMContentLoaded", () => {
-    const hide = window.hideMapLoader;
-    if (!hide) return;
-    let waiting = false;
-    window.hideMapLoader = function () {
-            const skipped = window.event && window.event.type === "click";
-      const left = skipped ? 0 : MIN_MS - performance.now();
-      if (left <= 0) return hide();
-      if (!waiting) { waiting = true; setTimeout(hide, left); }
-    };
-  });
 })();
 </script>
 <style>
@@ -13997,6 +13679,285 @@ setTimeout(() => document.body.classList.remove("booting"), 18000);
   .top-bar .tb-fly { bottom: 5px !important; }
 }
 </style>
+<style>
+/* Cleaner, calmer look */
+body, button, input, select, textarea { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important; }
+.modal-card { background: #111827 !important; border: 1px solid #293241 !important; border-radius: 12px !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
+.primary-btn, .small-btn, .tab-btn, .modal-card input, .modal-card select { border-radius: 8px !important; box-shadow: none !important; text-shadow: none !important; }
+.primary-btn { background: #2563eb !important; }
+.modal-card h3 { color: #f3f4f6 !important; text-shadow: none !important; }
+.thinking-spark { display: none; }
+
+/* Collapsible sections in Manage */
+.mg-fold { border: 1px solid #293241; border-radius: 8px; margin-bottom: 8px; padding: 0 10px; }
+.mg-fold > summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: #e5e7eb; }
+
+/* Living creatures */
+.cr { display: inline-block; font-style: normal; font-weight: 400; }
+.cr-fly { animation: crFlap .28s ease-in-out infinite alternate; }
+.cr-walk { animation: crStep .35s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.cr-swim { animation: crSwim .6s ease-in-out infinite alternate; }
+@keyframes crFlap { from { transform: scaleX(1) translateY(1px); } to { transform: scaleX(.35) translateY(-3px); } }
+@keyframes crStep { from { transform: rotate(-9deg) translateY(0); } to { transform: rotate(9deg) translateY(-3px); } }
+@keyframes crSwim { from { transform: skewY(-9deg) scaleX(.9); } to { transform: skewY(9deg) scaleX(1.05); } }
+body.lite-mode .cr { animation: none; }
+</style>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const KEY = "uit_ai_chat";
+
+  /* 1. AI remembers the whole chat until you press delete */
+  const msgs = $("#chat-messages");
+  const readChat = () => [...(msgs ? msgs.querySelectorAll(".msg:not(.msg-thinking)") : [])]
+    .map(m => ({ ai: m.classList.contains("msg-ai"), t: m.innerText.trim().slice(0, 1500) }))
+    .filter(m => m.t);
+
+  window.chatContext = function () {
+    const out = [];
+    readChat().slice(-20).forEach(m => {
+      const role = m.ai ? "model" : "user";
+      const last = out[out.length - 1];
+      if (last && last.role === role) last.parts[0].text += "\n" + m.t;
+      else out.push({ role, parts: [{ text: m.t }] });
+    });
+    while (out.length && out[0].role !== "user") out.shift();
+    return out;
+  };
+
+  window.addEventListener("load", () => {
+    if (!msgs) return;
+    const greeting = msgs.querySelectorAll(".msg").length;
+    try {
+      JSON.parse(localStorage.getItem(KEY) || "[]").forEach(m => {
+        const d = document.createElement("div");
+        d.className = "msg " + (m.ai ? "msg-ai" : "msg-user");
+        d.textContent = m.t;
+        msgs.appendChild(d);
+      });
+    } catch (e) {}
+    new MutationObserver(() => {
+      try { localStorage.setItem(KEY, JSON.stringify(readChat().slice(greeting).slice(-30))); } catch (e) {}
+    }).observe(msgs, { childList: true, subtree: true, characterData: true });
+    const clear = window.clearAIChat;
+    if (clear) window.clearAIChat = function (...a) {
+      clear.apply(this, a);
+      setTimeout(() => localStorage.removeItem(KEY), 100);
+    };
+  });
+
+  /* 2. Manage: two drop-down sections */
+  const panel = $("#manage-loc-panel");
+  if (panel) {
+    const fold = title => {
+      const d = document.createElement("details");
+      d.className = "mg-fold";
+      d.innerHTML = "<summary>" + title + "</summary>";
+      return d;
+    };
+    const group = panel.querySelector(".group-manager-box");
+    const addBtn = panel.querySelector('button[onclick="addCampusLocation()"]');
+    if (addBtn) {
+      const add = fold("Add to Map & AI");
+      let first = addBtn;
+      while (first.previousElementSibling && first.previousElementSibling !== group) first = first.previousElementSibling;
+      first.before(add);
+      while (add.nextSibling) {
+        const n = add.nextSibling;
+        add.appendChild(n);
+        if (n === addBtn) break;
+      }
+    }
+    if (group) {
+      const g = fold("Manage Groups");
+      group.before(g);
+      g.appendChild(group);
+    }
+  }
+
+  /* 3. Animals flap, walk and swim */
+  const FLY = ["🦋","🦅","🦜","🕊️","🛸"];
+  const SWIM = ["🐠","🐟","🐡","🦈","🐢","🐙"];
+  const WALK = ["🐒","🐅","🐧","🐪","🐫","🦂","🦎","🐍","🐐","🐻","🐆","🤖","🐈","🐘","🦚","🐄","👽","👾","👨‍🚀","🦀","🐕","🦊","🐇","🐻‍❄️"];
+  function liven() {
+    document.querySelectorAll("#bg-layer i, #bg-layer b, .tb-x").forEach(el => {
+      if (el.children.length) return;
+      const t = el.textContent;
+      const c = FLY.includes(t) ? "cr-fly" : SWIM.includes(t) ? "cr-swim" : WALK.includes(t) ? "cr-walk" : "";
+      if (!c) return;
+      const s = document.createElement("span");
+      s.className = "cr " + c;
+      s.textContent = t;
+      el.textContent = "";
+      el.appendChild(s);
+    });
+  }
+  setInterval(liven, 1500);
+
+  /* 4. Both robots get a random sweater in the icy theme */
+  const COLORS = ["#dc2626","#16a34a","#7c3aed","#ea580c","#db2777","#0d9488","#ca8a04","#1d4ed8"];
+  const svg = (tag, attrs, parent) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    e.classList.add("sw");
+    parent.appendChild(e);
+    return e;
+  };
+  function dress(icy) {
+    document.querySelectorAll(".sw").forEach(e => e.remove());
+    if (!icy) return;
+    document.querySelectorAll("#ai-btn-robot-dock svg, #ai-robot-stage svg").forEach(root => {
+      const body = root.querySelector(".robo-body-float");
+      if (!body) return;
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const torso = body.querySelector('rect[x="55"][y="110"]');
+      if (!torso) return;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.classList.add("sw");
+      torso.parentNode.insertBefore(g, body.querySelector(".robo-head-group"));
+      svg("rect", { x: 54, y: 112, width: 72, height: 56, rx: 22, fill: color }, g);
+      svg("path", { d: "M58 138l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8", fill: "none", stroke: "#fff", "stroke-width": 3 }, g);
+      svg("rect", { x: 74, y: 108, width: 32, height: 9, rx: 4, fill: "#f8fafc" }, g);
+      svg("rect", { x: 58, y: 158, width: 64, height: 8, rx: 4, fill: "#f8fafc" }, g);
+      [[".robo-arm-left", -14], [".robo-arm-right", -3]].forEach(([sel, x]) => {
+        const arm = root.querySelector(sel);
+        if (arm) svg("rect", { x, y: -4, width: 17, height: 27, rx: 8, fill: color }, arm);
+      });
+    });
+  }
+  const box = $("#ai-chat-box");
+  if (box) {
+    let was = box.dataset.bg;
+    dress(was === "icy");
+    new MutationObserver(() => {
+      if (box.dataset.bg === was) return;
+      was = box.dataset.bg;
+      dress(was === "icy");
+    }).observe(box, { attributes: true, attributeFilter: ["data-bg"] });
+  }
+})();
+</script>
+<style>
+#hist-list { max-height: 300px; overflow-y: auto; }
+.hist-item { border-top: 1px solid #293241; padding: 8px 0; font-size: 12px; color: #e5e7eb; word-break: break-word; }
+.hist-item small { display: block; color: #9ca3af; }
+#hist-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 8px; }
+</style>
+<script>
+(function () {
+  const OWNER = "shreyastripathi96@gmail.com";
+  const CACHE = "uit_history_cache";
+  let entries = [];
+
+  const me = () => firebase.auth().currentUser;
+  async function myRole() {
+    if (me().email === OWNER) return "owner";
+    const d = await db.collection("users").doc(me().uid).get();
+    return (d.exists && d.data().role) || "user";
+  }
+
+  async function log(action) {
+    if (!me()) return;
+    try {
+      await db.collection("history").add({
+        action,
+        name: (getCurrentUser() || {}).name || me().email,
+        email: me().email,
+        role: await myRole(),
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (e) { console.warn("History not saved:", e.code || e.message); }
+  }
+
+  // Compare the list before and after each action
+  function track(fnName, getList, kind) {
+    const original = window[fnName];
+    if (!original) return;
+    window[fnName] = function (...args) {
+      const snap = () => new Map(getList().map(x => [x.name, JSON.stringify(x)]));
+      const before = snap();
+      const result = original.apply(this, args);
+      const after = snap();
+      const added = [...after.keys()].filter(n => !before.has(n));
+      const removed = [...before.keys()].filter(n => !after.has(n));
+      const changed = [...after.keys()].filter(n => before.has(n) && before.get(n) !== after.get(n));
+      if (added.length && removed.length) log(`Renamed ${kind}: ${removed} → ${added}`);
+      else if (added.length) log(`Added ${kind}: ${added.join(", ")}`);
+      else if (removed.length) log(`Deleted ${kind}: ${removed.join(", ")}`);
+      else if (changed.length) log(`Edited ${kind}: ${changed.join(", ")}`);
+      return result;
+    };
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const places = () => CAMPUS_DIRECTORY, groups = () => CAMPUS_GROUPS;
+    ["addCampusLocation", "removeCampusLocation", "saveEditedLocation"].forEach(f => track(f, places, "place"));
+    ["addCampusGroup", "removeCampusGroup"].forEach(f => track(f, groups, "group"));
+
+    const panel = document.getElementById("manage-loc-panel");
+    if (!panel) return;
+    const fold = document.createElement("details");
+    fold.className = "mg-fold";
+    fold.innerHTML = '<summary>History</summary><input id="hist-search" placeholder="Search name, Gmail, room, teacher..."><div id="hist-list"></div>';
+    const folds = panel.querySelectorAll(".mg-fold");
+    if (folds.length) folds[folds.length - 1].after(fold);
+    else panel.appendChild(fold);
+
+    const list = fold.querySelector("#hist-list");
+    const search = fold.querySelector("#hist-search");
+    const line = (parent, tag, text) => {
+      const e = document.createElement(tag);
+      e.textContent = text;
+      parent.appendChild(e);
+      return e;
+    };
+
+    function draw() {
+      const q = search.value.trim().toLowerCase();
+      list.textContent = "";
+      entries.filter(x => `${x.name} ${x.email} ${x.role} ${x.action}`.toLowerCase().includes(q)).forEach(x => {
+        const item = line(list, "div", "");
+        item.className = "hist-item";
+        line(item, "small", new Date(x.time).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+        line(item, "strong", `${x.name} (${x.role})`);
+        line(item, "small", x.email);
+        line(item, "div", x.action);
+        if (me() && me().email === OWNER) {
+          const del = line(item, "button", "Delete");
+          del.className = "danger-btn";
+          del.onclick = async () => {
+            if (!confirm("Delete this history entry?")) return;
+            await db.collection("history").doc(x.id).delete();
+            entries = entries.filter(e => e.id !== x.id);
+            localStorage.setItem(CACHE, JSON.stringify(entries));
+            draw();
+          };
+        }
+      });
+      if (!list.children.length) line(list, "div", "No history found.");
+    }
+
+    async function load() {
+      if (!me()) { list.textContent = "Sign in to see history."; return; }
+      try { entries = JSON.parse(localStorage.getItem(CACHE)) || []; } catch (e) { entries = []; }
+      draw();
+      try {
+        const snap = await db.collection("history").orderBy("at", "desc").limit(200).get();
+        entries = snap.docs.map(d => ({ id: d.id, ...d.data(), time: d.data().at?.toMillis() || Date.now() }));
+        localStorage.setItem(CACHE, JSON.stringify(entries));
+        draw();
+      } catch (e) {
+        entries = [];
+        localStorage.removeItem(CACHE);
+        list.textContent = "Could not load history: " + (e.code || e.message);
+      }
+    }
+    fold.addEventListener("toggle", () => fold.open && load());
+    search.addEventListener("input", draw);
+  });
+})();
+</script>
+
 </body>
 </html>
 
