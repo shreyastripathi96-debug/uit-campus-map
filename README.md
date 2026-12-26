@@ -20,3 +20,8 @@ I manually mapped the building floors, classrooms, labs, faculty cabins and walk
 ## Built By
 Shreyas Tripathi
 1st Year Student, UIT Prayagraj
+## Screenshots
+
+![Campus Map Route](Screenshot_2026-12-26-21-41-52-64_40deb401b9ffe8e1df2f1cc5ba480b12.jpg)
+
+![Campus Map Overview](Screenshot_2026-12-26-21-41-32-66_40deb401b9ffe8e1df2f1cc5ba480b12.jpg)
