@@ -4076,6 +4076,7 @@
           </div>
           <button id="send-otp-btn" class="primary-btn" onclick="sendRegistrationOTP()">📩 Send 6-Digit OTP to Gmail</button>
         </div>
+      </div> <!-- closes #register-form -->
 
       <div id="forgot-form" style="display:none;">
         <div id="forgot-step-1">
@@ -4087,6 +4088,8 @@
           <button id="forgot-send-otp-btn" class="primary-btn" onclick="sendForgotPasswordOTP()">📩 Send Reset OTP</button>
           <button type="button" class="small-btn" style="width:100%; margin-top:8px; padding:7px;" onclick="switchAuthTab('login')">← Back to Sign In</button>
         </div>
+      </div> <!-- closes #forgot-form -->
+    </div> <!-- closes #auth-forms-wrap -->
 
     <!-- Logged-in Profile View -->
     <div id="profile-wrap" style="display:none; width:100%; background:rgba(255,255,255,0.07); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:16px; margin-top:6px;">
@@ -4299,6 +4302,9 @@
     <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px; margin-bottom:14px;">
       <p style="margin:0 0 10px 0; font-weight:700; font-size:14px; color:#38bdf8;">Owners and developers of United campus:</p>
       <div id="developers-list"></div>
+      <p style="margin:10px 0 0 0; padding-top:8px; border-top:1px solid #334155; font-size:11.5px; color:#94a3b8; line-height:1.45;">
+        Built with assistance from AI tools (<b>Google</b> &amp; <b>Claude</b>). They do not officially endorse, manage, or operate this app.
+      </p>
     </div>
     <div class="darkness-setting-box">
       <div class="darkness-header-row">
@@ -4441,6 +4447,7 @@
 <!-- 10-Second Idle Full-Screen Frost & Winter Diorama -->
 <div id="idle-frost-overlay">
   <canvas id="idle-frost-canvas"></canvas>
+</div>
 
 <script>
   const DEFAULT_MAP_URL = "https://app.mappedin.com/map/6a9e166ba876b7000b553760?floor=m_ebd562526feb1985";
@@ -6698,9 +6705,11 @@ if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question,
       const bioHtml = m.bio
         ? `<div class="faculty-card"><div class="faculty-card-role">${m.role || m.cat}</div><div class="faculty-card-bio">${m.bio}</div></div>`
         : ` (${m.role || m.cat})`;
+      const liveFacHtml = typeof window.getFacultyStatusHtml === "function" ? window.getFacultyStatusHtml(m.name) : "";
+      const liveRoomBtn = typeof window.getFacultyJumpBtnHtml === "function" ? window.getFacultyJumpBtnHtml(m.name) : "";
       addMsg(
-        `${isHinglish ? "Mil gaya!" : "Found it!"} <b>${m.name}</b>${bioHtml}` +
-        `<button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(m.name)}', this)">📍 ${isHinglish ? "Map pe Dikhao" : "Show on Map"}</button>`,
+        `${isHinglish ? "Mil gaya!" : "Found it!"} <b>${m.name}</b>${liveFacHtml}${bioHtml}` +
+        `<button class="map-jump-btn" onclick="focusLocationOnMap('${escapeJsAttr(m.name)}', this)">📍 ${isHinglish ? "Map pe Dikhao" : "Show on Map"}</button>${liveRoomBtn}`,
         "msg-ai"
       );
       return;
@@ -6743,6 +6752,7 @@ if (!robotIsAngry) setRobotState("thinking");
         "8) Settings: team credits, Dark Mode Darkness slider (Levels 1-5), Lite/Battery Saver Mode, and Suggestions/Complaints (when signed in with Gmail OTP; Forgot Password & Display Nickname are in Profile). " +
         "9) '?' Help Tour button, 3D clickable Nail easter egg in Settings, and Ice Mode winter screen when idle. " +
         "CAMPUS LOCATIONS: [" + directorySummary + "]. " +
+        (typeof window.getFacultyStatusForAI === "function" ? window.getFacultyStatusForAI() : "") +
         "Only mention a location if the user is actually looking for a place/route, and use its exact name.";
 
 
@@ -10410,24 +10420,30 @@ const introBadgeEl = document.getElementById("role-intro-badge");
       return true;
     }
     if (!(about && /(how.*work|kaise|kese)/.test(q) && /(work|kaam|kam|chalta|use)/.test(q))) return false;
-    const id = addMsg("✨ ...", "msg-ai");
+    const id = addMsg("✨ ...", "msg-ai msg-thinking");
     const styles = ["like a friendly senior", "with a short story", "as 3 quick steps", "with a fun comparison"];
     const offer = isHinglish ? "<br><br>Video dekhna chahoge ya photo?" : "<br><br>Would you like a video or a photo?";
     const fallback = isHinglish
       ? "Room ya teacher search karo, map pe dekho, aur raasta follow karo. AI se kuch bhi pooch sakte ho!"
       : "Search a room or teacher, see it on the map and follow the route. You can also ask the AI!";
+    const ctx = (typeof window.chatContext === "function" && window.chatContext().length)
+      ? window.chatContext()
+      : [{ role: "user", parts: [{ text: question }] }];
     const show = text => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = text + offer + buttons;
+      if (el) {
+        el.classList.remove("msg-thinking");
+        el.innerHTML = text + offer + buttons;
+      }
       const box = document.getElementById("chat-messages");
-      box.scrollTop = box.scrollHeight;
+      if (box) box.scrollTop = box.scrollHeight;
     };
     fetch(AI_PROXY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "You are the UIT Prayagraj Campus Map guide. The app lets users search rooms, teachers and labs, see them on a 3D map, get From-To directions, and ask the AI by text or voice. Explain " + styles[Math.floor(Math.random() * styles.length)] + " in under 60 words, in " + (isHinglish ? "Hinglish" : "English") + ". Do not mention video or photo." }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
+        systemInstruction: { parts: [{ text: "You are the UIT Prayagraj Campus Map guide. The app lets users search rooms, teachers and labs, see them on a 3D map, get From-To directions, track live faculty availability, and ask the AI by text or voice. Use the chat history so far for follow-ups. Explain " + styles[Math.floor(Math.random() * styles.length)] + " in under 60 words, in " + (isHinglish ? "Hinglish" : "English") + ". Do not mention video or photo." }] },
+        contents: ctx,
         generationConfig: {
           maxOutputTokens: 1200,
           thinkingConfig: { thinkingLevel: "MINIMAL" }
@@ -13306,8 +13322,8 @@ const introBadgeEl = document.getElementById("role-intro-badge");
       <li><b>Data Removal:</b> Once signed in, you may request account or submission deletion anytime via <b>💬 Suggestions / Complaints</b> inside <b>Settings</b>, or by contacting the support email below.</li>
     </ul>
 
-    <h4>6. Availability &amp; Contact</h4>
-    <p>This service is provided <b>"as is"</b> and may be paused for maintenance or updated anytime without prior notice. For account deletion, copyright, or campus data requests, contact: <b>shreyastripathi96@gmail.com</b></p>
+    <h4>6. Availability, Bugs &amp; Contact</h4>
+    <p>This service is provided <b>"as is"</b> and may be paused for maintenance or updated anytime without prior notice. Because it is actively developed, it may occasionally contain bugs, errors, or temporary glitches, and we cannot guarantee uninterrupted or bug-free operation. For account deletion, copyright, or campus data requests, contact: <b>shreyastripathi96@gmail.com</b></p>	
   `;
 
   function injectTermsUI() {
@@ -13709,8 +13725,61 @@ body.lite-mode .cr { animation: none; }
 
   /* 1. AI remembers the whole chat until you press delete */
   const msgs = $("#chat-messages");
-  const readChat = () => [...(msgs ? msgs.querySelectorAll(".msg:not(.msg-thinking)") : [])]
-    .map(m => ({ ai: m.classList.contains("msg-ai"), t: m.innerText.trim().slice(0, 1500) }))
+  const ALLOWED_TAGS = new Set(["B","STRONG","I","EM","BR","CODE","SPAN","DIV","SMALL","BUTTON","P","UL","LI","H4"]);
+  const ALLOWED_CLASSES = new Set([
+    "map-jump-btn","suggestion-pills","pill-btn","faculty-card","faculty-card-title",
+    "faculty-card-role","faculty-card-bio","fac-status-pill","fac-dot","fac-cabin",
+    "fac-class","fac-away","fac-stale","fac-inline-row"
+  ]);
+  const ALLOWED_STYLES = new Set(["color","margin-top","padding-top","border-top","font-size","font-weight","margin-bottom","display","gap","flex-wrap"]);
+  const SAFE_ONCLICK_RE = /^(?:focusLocationOnMap|focusDirectionsOnMap|quickAsk|openDirectionsModal|openSettingsModal|openFeedbackModal|openAuthModal|openFacultyBoardModal|startTutorial|startFromMainGate|resetCampusMap|toggleDarkModeDirect|startVoiceSearch|appMedia)\((?:'(?:\\'|[^'<>\\])*'|this|\s|,)*\)$/;
+
+  function sanitizeAiHtml(raw) {
+    const doc = new DOMParser().parseFromString(String(raw || ""), "text/html");
+    const cleanNode = (node) => {
+      if (node.nodeType === 3) return document.createTextNode(node.nodeValue);
+      if (node.nodeType !== 1) return document.createDocumentFragment();
+      const tag = node.tagName.toUpperCase();
+      if (!ALLOWED_TAGS.has(tag)) {
+        const frag = document.createDocumentFragment();
+        node.childNodes.forEach(c => frag.appendChild(cleanNode(c)));
+        return frag;
+      }
+      const el = document.createElement(tag.toLowerCase());
+      if (node.classList.length) {
+        node.classList.forEach(cls => { if (ALLOWED_CLASSES.has(cls)) el.classList.add(cls); });
+      }
+      if (tag === "BUTTON") {
+        el.type = "button";
+        const oc = (node.getAttribute("onclick") || "").trim();
+        if (SAFE_ONCLICK_RE.test(oc)) el.setAttribute("onclick", oc);
+      }
+      const rawStyle = node.getAttribute("style") || "";
+      if (rawStyle) {
+        rawStyle.split(";").forEach(pair => {
+          const idx = pair.indexOf(":");
+          if (idx === -1) return;
+          const prop = pair.slice(0, idx).trim().toLowerCase();
+          const val = pair.slice(idx + 1).trim();
+          if (ALLOWED_STYLES.has(prop) && /^[#a-zA-Z0-9\s.,()%:-]+$/.test(val)) {
+            el.style.setProperty(prop, val);
+          }
+        });
+      }
+      node.childNodes.forEach(c => el.appendChild(cleanNode(c)));
+      return el;
+    };
+    const wrap = document.createElement("div");
+    doc.body.childNodes.forEach(c => wrap.appendChild(cleanNode(c)));
+    return wrap.innerHTML;
+  }
+
+  const readChat = () => [...(msgs ? msgs.querySelectorAll(":scope > .msg:not(.msg-thinking)") : [])]
+    .map(m => {
+      const ai = m.classList.contains("msg-ai");
+      const t = m.innerText.trim().slice(0, 1500);
+      return ai ? { ai: true, t, h: m.innerHTML.slice(0, 10000) } : { ai: false, t };
+    })
     .filter(m => m.t);
 
   window.chatContext = function () {
@@ -13727,18 +13796,23 @@ body.lite-mode .cr { animation: none; }
 
   window.addEventListener("load", () => {
     if (!msgs) return;
-    const greeting = msgs.querySelectorAll(".msg").length;
+    const greeting = msgs.querySelectorAll(":scope > .msg").length;
+    let saveTimer = null;
     try {
       JSON.parse(localStorage.getItem(KEY) || "[]").forEach(m => {
         const d = document.createElement("div");
         d.className = "msg " + (m.ai ? "msg-ai" : "msg-user");
-        d.textContent = m.t;
+        if (m.ai && m.h) d.innerHTML = sanitizeAiHtml(m.h);
+        else d.textContent = m.t || "";
         msgs.appendChild(d);
       });
     } catch (e) {}
     new MutationObserver(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(readChat().slice(greeting).slice(-30))); } catch (e) {}
-    }).observe(msgs, { childList: true, subtree: true, characterData: true });
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try { localStorage.setItem(KEY, JSON.stringify(readChat().slice(greeting).slice(-30))); } catch (e) {}
+      }, 150);
+    }).observe(msgs, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
     const clear = window.clearAIChat;
     if (clear) window.clearAIChat = function (...a) {
       clear.apply(this, a);
@@ -13957,7 +14031,1096 @@ body.lite-mode .cr { animation: none; }
   });
 })();
 </script>
+<!-- === LIVE FACULTY TRACKER + HUGE OFFLINE AI LIBRARY === -->
+<style>
+  .fac-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    line-height: 1.3;
+    flex-shrink: 0;
+  }
+  .fac-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .fac-cabin { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+  .fac-cabin .fac-dot { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .fac-class { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .fac-class .fac-dot { background: #eab308; box-shadow: 0 0 6px #eab308; }
+  .fac-away  { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+  .fac-away .fac-dot  { background: #ef4444; }
+  .fac-stale { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+  .fac-stale .fac-dot { background: #64748b; }
 
+  .fac-inline-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 5px 0 4px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+  }
+  .fac-toast-banner {
+    margin: 7px 0 5px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .fac-toast-meta { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+  .fac-toast-note { font-size: 11.5px; color: #e2e8f0; }
+
+  #faculty-board-modal { z-index: 5050 !important; }
+  .fac-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .fac-filter-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fac-filter-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .fac-board-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fac-board-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .fac-board-name { font-size: 13px; font-weight: 700; color: #f8fafc; }
+  .fac-board-role { font-size: 11px; color: #94a3b8; }
+  .fac-board-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .fac-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .fac-toggle-btn {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .fac-toggle-btn.active-cabin { background: rgba(34, 197, 94, 0.25); border-color: #22c55e; color: #86efac; }
+  .fac-toggle-btn.active-class { background: rgba(234, 179, 8, 0.25); border-color: #eab308; color: #fef08a; }
+  .fac-toggle-btn.active-away  { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
+  .fac-chip-live {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    border-radius: 18px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .fac-chip-live:hover { background: #16a34a; color: #fff; }
+  .fac-manage-box {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #334155;
+  }
+</style>
+
+<div id="faculty-board-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>👨‍🏫 Live Faculty Status</h3>
+      <button type="button" class="modal-close" onclick="closeModal('faculty-board-modal')">✕</button>
+    </div>
+    <input type="text" id="fac-board-search" placeholder="Search teacher name or subject..." oninput="renderFacultyBoard()" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; margin-bottom:10px;" />
+    <div id="fac-board-filters" class="fac-filter-row"></div>
+    <div id="fac-board-list" style="max-height:56dvh; overflow-y:auto;"></div>
+    <p style="font-size:11px; color:#94a3b8; margin-top:8px;">Statuses older than 8 hours or from a previous day automatically show as "Not updated today".</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* =========================================================
+     PART A: LIVE FACULTY TRACKER (FIREBASE + UI + AI)
+     ========================================================= */
+  const FAC_STATUS_CACHE_KEY = "uit_faculty_status_cache";
+  const FAC_LINKS_CACHE_KEY  = "uit_faculty_links_cache";
+  const STALE_MS = 8 * 60 * 60 * 1000; // 8 hours
+
+  let FACULTY_STATUS = {}; // keyed by exact directory name -> { email, facultyName, status, room, note, updatedAt }
+  let FACULTY_LINKS  = {}; // keyed by lowercase email -> { email, facultyName, updatedAt }
+  let facFilter = "all";
+  let facListenersStarted = false;
+
+  try { FACULTY_STATUS = JSON.parse(localStorage.getItem(FAC_STATUS_CACHE_KEY) || "{}"); } catch (e) {}
+  try { FACULTY_LINKS  = JSON.parse(localStorage.getItem(FAC_LINKS_CACHE_KEY)  || "{}"); } catch (e) {}
+
+  const esc  = s => (typeof escapeHtml === "function" ? escapeHtml(s) : String(s || ""));
+  const escJ = s => (typeof escapeJsAttr === "function" ? escapeJsAttr(s) : String(s || "").replace(/'/g, "\\'"));
+
+  function isFacultyEntry(item) {
+    if (!item) return false;
+    const cat = String(item.cat || "").toLowerCase();
+    const nm  = String(item.name || "");
+    if (cat === "hod cabin" || cat === "faculty cabin") return true;
+    return /^(dr\.|mr\.|ms\.|mrs\.|prof\.)\s/i.test(nm);
+  }
+
+  function getFacultyEntries() {
+    if (!Array.isArray(CAMPUS_DIRECTORY)) return [];
+    return CAMPUS_DIRECTORY.filter(isFacultyEntry);
+  }
+
+  function getAllRoomNames() {
+    if (!Array.isArray(CAMPUS_DIRECTORY)) return [];
+    return CAMPUS_DIRECTORY.map(i => i.name).filter(Boolean);
+  }
+
+  function isSameLocalDay(ts) {
+    const a = new Date(ts), b = new Date();
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function isFreshRecord(rec) {
+    if (!rec || !rec.status || rec.status === "none" || !rec.updatedAt) return false;
+    return isSameLocalDay(rec.updatedAt) && (Date.now() - rec.updatedAt <= STALE_MS);
+  }
+
+  function timeAgo(ts) {
+    if (!ts) return "";
+    const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+    if (diffMin < 1) return "just now";
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const hr = Math.floor(diffMin / 60);
+    return `${hr}h ${diffMin % 60}m ago`;
+  }
+
+  function statusMeta(rec) {
+    if (!isFreshRecord(rec)) {
+      return { key: "stale", cls: "fac-stale", short: "No update", label: "Not updated today", icon: "⚪", room: "", note: "", ago: "" };
+    }
+    const ago = timeAgo(rec.updatedAt);
+    if (rec.status === "cabin") {
+      return { key: "cabin", cls: "fac-cabin", short: "In Cabin", label: "In Cabin", icon: "🟢", room: rec.facultyName || "", note: rec.note || "", ago };
+    }
+    if (rec.status === "class") {
+      const rm = (rec.room || "").trim();
+      return { key: "class", cls: "fac-class", short: rm ? rm : "In Class", label: rm ? `In Class • ${rm}` : "In Class", icon: "🟡", room: rm, note: rec.note || "", ago };
+    }
+    return { key: "away", cls: "fac-away", short: "Away", label: "Away / Busy", icon: "🔴", room: "", note: rec.note || "", ago };
+  }
+
+  function getFacultyStatusRecord(name) {
+    return name ? (FACULTY_STATUS[name] || null) : null;
+  }
+
+  function findLinkForEmail(email) {
+    if (!email) return null;
+    return FACULTY_LINKS[String(email).toLowerCase()] || null;
+  }
+
+  window.getFacultyStatusHtml = function (name) {
+    const entry = CAMPUS_DIRECTORY.find(d => d.name === name);
+    if (!isFacultyEntry(entry) && !FACULTY_STATUS[name]) return "";
+    const m = statusMeta(getFacultyStatusRecord(name));
+    return `<div class="fac-inline-row"><span class="fac-status-pill ${m.cls}"><span class="fac-dot"></span>${esc(m.label)}</span>` +
+      (m.ago ? `<span style="font-size:11px;color:#94a3b8;">Updated ${esc(m.ago)}</span>` : "") +
+      (m.note ? `<span style="font-size:11.5px;color:#e2e8f0;">• ${esc(m.note)}</span>` : "") +
+      `</div>`;
+  };
+
+  window.getFacultyJumpBtnHtml = function (name) {
+    const m = statusMeta(getFacultyStatusRecord(name));
+    if (m.key === "class" && m.room && m.room !== name) {
+      return ` <button class="map-jump-btn" style="background:#facc15;color:#0f172a;" onclick="focusLocationOnMap('${escJ(m.room)}', this)">🚪 Go to ${esc(m.room)}</button>`;
+    }
+    return "";
+  };
+
+  window.getFacultyStatusForAI = function () {
+    const fac = getFacultyEntries();
+    if (!fac.length) return "";
+    const lines = fac.map(f => {
+      const m = statusMeta(getFacultyStatusRecord(f.name));
+      if (m.key === "stale") return `${f.name}: not updated today`;
+      let s = `${f.name}: ${m.label} (updated ${m.ago}`;
+      if (m.note) s += `, note: "${m.note}"`;
+      return s + ")";
+    });
+    return "LIVE FACULTY STATUS (use this when students ask if a teacher is free/available/in cabin/in class; if 'not updated today', say they haven't updated their status today rather than guessing): [" + lines.join("; ") + "]. ";
+  };
+
+  window.getLiveFacultySnapshot = () => FACULTY_STATUS;
+  window.getFacultyEntriesSafe  = getFacultyEntries;
+  window.getFacultyStatusMeta   = (name) => statusMeta(getFacultyStatusRecord(name));
+
+  async function saveFacultyStatus({ email, facultyName, status, room = "", note = "" }) {
+    if (typeof db === "undefined" || !db) {
+      if (typeof showAppToast === "function") showAppToast("Database not connected yet.", "warn");
+      return;
+    }
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanNote  = String(note || "").trim().slice(0, 120);
+    const cleanRoom  = status === "class" ? String(room || "").trim() : (status === "cabin" ? facultyName : "");
+    const payload = {
+      email: cleanEmail,
+      facultyName,
+      status,
+      room: cleanRoom,
+      note: cleanNote,
+      updatedAt: Date.now()
+    };
+    try {
+      await db.collection("faculty_status").doc(cleanEmail).set(payload, { merge: true });
+      FACULTY_STATUS[facultyName] = payload;
+      localStorage.setItem(FAC_STATUS_CACHE_KEY, JSON.stringify(FACULTY_STATUS));
+      refreshAllFacultyUI();
+      if (typeof showAppToast === "function") {
+        const msg = status === "none" ? "⚪ Status cleared"
+          : status === "cabin" ? "🟢 Status set: In Cabin"
+          : status === "class" ? `🟡 Status set: In Class${cleanRoom ? " (" + cleanRoom + ")" : ""}`
+          : "🔴 Status set: Away";
+        showAppToast(msg, "success");
+      }
+      if (typeof hapticTap === "function") hapticTap(12);
+    } catch (err) {
+      console.warn("Faculty status save error:", err);
+      if (typeof showAppToast === "function") showAppToast("Could not update status: " + (err.message || err.code), "warn");
+    }
+  }
+
+  function refreshAllFacultyUI() {
+    renderFacultyBoard();
+    renderProfileFacultyCard();
+    renderManageFacultyPanel();
+    enhanceDropdownFacultyBadges();
+    if (lastBioRoom) injectBioToastStatus(lastBioRoom);
+  }
+
+  /* --- 1. Live Faculty Board Modal --- */
+  window.openFacultyBoardModal = function () {
+    renderFacultyBoard();
+    const m = document.getElementById("faculty-board-modal");
+    if (m) m.style.display = "flex";
+  };
+
+  window.renderFacultyBoard = function () {
+    const filtersEl = document.getElementById("fac-board-filters");
+    const listEl = document.getElementById("fac-board-list");
+    if (!filtersEl || !listEl) return;
+
+    const q = (document.getElementById("fac-board-search")?.value || "").trim().toLowerCase();
+    const entries = getFacultyEntries().map(item => ({ item, meta: statusMeta(getFacultyStatusRecord(item.name)) }));
+    const counts = { all: entries.length, cabin: 0, class: 0, away: 0, stale: 0 };
+    entries.forEach(e => counts[e.meta.key]++);
+
+    const fDefs = [
+      ["all",   `All (${counts.all})`],
+      ["cabin", `🟢 Cabin (${counts.cabin})`],
+      ["class", `🟡 Class (${counts.class})`],
+      ["away",  `🔴 Away (${counts.away})`],
+      ["stale", `⚪ No update (${counts.stale})`]
+    ];
+    filtersEl.innerHTML = fDefs.map(([k, lbl]) =>
+      `<button type="button" class="fac-filter-btn ${facFilter === k ? "active" : ""}" data-fk="${k}">${lbl}</button>`
+    ).join("");
+    filtersEl.querySelectorAll(".fac-filter-btn").forEach(b => {
+      b.onclick = () => { facFilter = b.dataset.fk; renderFacultyBoard(); };
+    });
+
+    const order = { cabin: 0, class: 1, away: 2, stale: 3 };
+    const shown = entries
+      .filter(e => facFilter === "all" || e.meta.key === facFilter)
+      .filter(e => !q || `${e.item.name} ${e.item.role || ""} ${e.item.aliases || ""} ${e.meta.room} ${e.meta.note}`.toLowerCase().includes(q))
+      .sort((a, b) => (order[a.meta.key] - order[b.meta.key]) || a.item.name.localeCompare(b.item.name));
+
+    if (!shown.length) {
+      listEl.innerHTML = `<div style="color:#94a3b8; font-size:12.5px; padding:12px 0; text-align:center;">No faculty match this filter.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = shown.map(({ item, meta }) => `
+      <div class="fac-board-card">
+        <div class="fac-board-head">
+          <div>
+            <div class="fac-board-name">${esc(item.name)}</div>
+            <div class="fac-board-role">${esc(item.role || item.cat)}</div>
+          </div>
+          <span class="fac-status-pill ${meta.cls}"><span class="fac-dot"></span>${esc(meta.label)}</span>
+        </div>
+        ${(meta.note || meta.ago) ? `<div class="fac-toast-meta">${meta.note ? `<span class="fac-toast-note">"${esc(meta.note)}"</span> • ` : ""}${meta.ago ? `Updated ${esc(meta.ago)}` : ""}</div>` : ""}
+        <div class="fac-board-actions">
+          <button type="button" class="small-btn" onclick="closeModal('faculty-board-modal'); focusLocationOnMap('${escJ(item.name)}');">📍 Cabin</button>
+          ${(meta.key === "class" && meta.room && meta.room !== item.name)
+            ? `<button type="button" class="small-btn" style="background:#ca8a04;border-color:#facc15;color:#fff;" onclick="closeModal('faculty-board-modal'); focusLocationOnMap('${escJ(meta.room)}');">🚪 Go to ${esc(meta.room)}</button>`
+            : ""}
+          <button type="button" class="small-btn" onclick="closeModal('faculty-board-modal'); openDirectionsModal('', '${escJ(meta.key === "class" && meta.room ? meta.room : item.name)}');">🧭 Route</button>
+        </div>
+      </div>
+    `).join("");
+  };
+
+  /* --- 2. Profile 1-Tap Status Card (for Linked Faculty) --- */
+  function renderProfileFacultyCard() {
+    const profileWrap = document.getElementById("profile-wrap");
+    if (!profileWrap) return;
+    let card = document.getElementById("profile-faculty-card");
+    const u = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+    const link = u ? findLinkForEmail(u.email) : null;
+
+    if (!u || !link) {
+      if (card) card.style.display = "none";
+      return;
+    }
+
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "profile-faculty-card";
+      card.className = "owner-power-box";
+      const summary = document.getElementById("profile-summary");
+      if (summary && summary.nextSibling) profileWrap.insertBefore(card, summary.nextSibling);
+      else profileWrap.appendChild(card);
+    }
+    card.style.display = "flex";
+
+    const cur = getFacultyStatusRecord(link.facultyName);
+    const meta = statusMeta(cur);
+    const allRooms = getAllRoomNames().filter(n => n !== link.facultyName);
+    const curRoomVal = (cur && cur.status === "class" && cur.room) ? cur.room : (allRooms[0] || "");
+    const curNoteVal = (cur && isFreshRecord(cur) && cur.note) ? cur.note : "";
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span class="power-section-label">👨‍🏫 My Live Status</span>
+        <span class="fac-status-pill ${meta.cls}"><span class="fac-dot"></span>${esc(meta.label)}</span>
+      </div>
+      <div style="font-size:11.5px; color:#cbd5e1;">Linked cabin: <b>${esc(link.facultyName)}</b>${meta.ago ? ` • Updated ${esc(meta.ago)}` : ""}</div>
+      <div class="fac-toggle-grid">
+        <button type="button" id="fac-btn-cabin" class="fac-toggle-btn ${meta.key === "cabin" ? "active-cabin" : ""}">🟢 In Cabin</button>
+        <button type="button" id="fac-btn-class" class="fac-toggle-btn ${meta.key === "class" ? "active-class" : ""}">🟡 In Class</button>
+        <button type="button" id="fac-btn-away"  class="fac-toggle-btn ${meta.key === "away"  ? "active-away"  : ""}">🔴 Away</button>
+      </div>
+      <div id="fac-class-room-row" style="display:${meta.key === "class" ? "flex" : "none"}; gap:6px; margin-top:6px;">
+        <select id="fac-class-room-sel" style="flex:1; padding:7px 9px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12.5px;">
+          ${allRooms.map(r => `<option value="${esc(r)}" ${r === curRoomVal ? "selected" : ""}>${esc(r)}</option>`).join("")}
+        </select>
+        <button type="button" id="fac-class-set-btn" class="small-btn" style="background:#ca8a04;color:#fff;border:none;padding:7px 11px;">Set</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <input type="text" id="fac-note-input" maxlength="120" value="${esc(curNoteVal)}" placeholder="Optional note (e.g., Back at 2 PM)" style="flex:1; min-width:0; padding:7px 9px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12.5px;" />
+        <button type="button" id="fac-note-save-btn" class="small-btn" style="padding:7px 10px;">Save</button>
+        <button type="button" id="fac-clear-btn" class="small-btn" style="color:#fca5a5;" title="Clear status">Clear</button>
+      </div>
+    `;
+
+    const noteVal = () => document.getElementById("fac-note-input")?.value || "";
+    const roomVal = () => document.getElementById("fac-class-room-sel")?.value || "";
+
+    document.getElementById("fac-btn-cabin").onclick = () => saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: "cabin", note: noteVal() });
+    document.getElementById("fac-btn-away").onclick  = () => saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: "away",  note: noteVal() });
+    document.getElementById("fac-btn-class").onclick = () => {
+      document.getElementById("fac-class-room-row").style.display = "flex";
+      saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: "class", room: roomVal(), note: noteVal() });
+    };
+    document.getElementById("fac-class-set-btn").onclick = () => saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: "class", room: roomVal(), note: noteVal() });
+    document.getElementById("fac-note-save-btn").onclick = () => {
+      const st = isFreshRecord(cur) ? cur.status : "cabin";
+      saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: st, room: st === "class" ? roomVal() : "", note: noteVal() });
+    };
+    document.getElementById("fac-clear-btn").onclick = () => saveFacultyStatus({ email: u.email, facultyName: link.facultyName, status: "none", note: "" });
+  }
+
+  /* --- 3. Manage Panel: Link Faculty Gmail → Cabin + Quick Override --- */
+  function renderManageFacultyPanel() {
+    const usersPanel = document.getElementById("manage-users-panel");
+    if (!usersPanel) return;
+    let box = document.getElementById("manage-faculty-links-box");
+    const u = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+    if (!u || !["owner", "dev", "admin"].includes(u.role)) return;
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "manage-faculty-links-box";
+      box.className = "fac-manage-box";
+      const blacklist = document.getElementById("blacklistSection");
+      if (blacklist) usersPanel.insertBefore(box, blacklist);
+      else usersPanel.appendChild(box);
+    }
+
+    const facNames = getFacultyEntries().map(i => i.name);
+    const linksList = Object.values(FACULTY_LINKS).sort((a, b) => (a.facultyName || "").localeCompare(b.facultyName || ""));
+    const prevEmail = document.getElementById("fac-link-email")?.value || "";
+    const prevName  = document.getElementById("fac-link-name")?.value || "";
+
+    box.innerHTML = `
+      <h4 style="margin:0 0 8px 0; color:#38bdf8; font-size:13.5px;">👨‍🏫 Faculty Tracker (Link Gmail → Cabin)</h4>
+      <div class="form-group" style="display:flex; flex-direction:column; gap:6px;">
+        <input type="email" id="fac-link-email" value="${esc(prevEmail)}" placeholder="faculty@gmail.com" />
+        <select id="fac-link-name">
+          ${facNames.map(n => `<option value="${esc(n)}" ${n === prevName ? "selected" : ""}>${esc(n)}</option>`).join("")}
+        </select>
+        <button type="button" id="fac-link-save-btn" class="primary-btn" style="padding:8px; font-size:13px;">🔗 Link Faculty Account</button>
+      </div>
+      <div id="fac-links-list" style="margin-top:8px;">
+        ${linksList.length === 0
+          ? `<div style="color:#94a3b8; font-size:12px;">No faculty accounts linked yet.</div>`
+          : linksList.map(l => {
+              const m = statusMeta(getFacultyStatusRecord(l.facultyName));
+              return `
+                <div class="list-row">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700; color:#f8fafc;">${esc(l.facultyName)} <span class="fac-status-pill ${m.cls}" style="margin-left:4px;"><span class="fac-dot"></span>${esc(m.short)}</span></div>
+                    <small style="color:#94a3b8;">${esc(l.email)}</small>
+                  </div>
+                  <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                    <button type="button" class="small-btn" data-act="cabin" data-em="${esc(l.email)}" data-nm="${esc(l.facultyName)}" title="Mark In Cabin">🟢</button>
+                    <button type="button" class="small-btn" data-act="away"  data-em="${esc(l.email)}" data-nm="${esc(l.facultyName)}" title="Mark Away">🔴</button>
+                    <button type="button" class="small-btn" data-act="none"  data-em="${esc(l.email)}" data-nm="${esc(l.facultyName)}" title="Clear">⚪</button>
+                    <button type="button" class="danger-btn" data-act="unlink" data-em="${esc(l.email)}" data-nm="${esc(l.facultyName)}">Unlink</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+      </div>
+    `;
+
+    document.getElementById("fac-link-save-btn").onclick = async () => {
+      const email = (document.getElementById("fac-link-email").value || "").trim().toLowerCase();
+      const facultyName = (document.getElementById("fac-link-name").value || "").trim();
+      if (!email || !email.includes("@")) return showAppToast("Enter a valid Gmail address.", "warn");
+      if (!facultyName) return showAppToast("Select a faculty name.", "warn");
+      if (typeof db === "undefined" || !db) return showAppToast("Database not connected.", "warn");
+      try {
+        await db.collection("faculty_links").doc(email).set({
+          email,
+          facultyName,
+          assignedBy: u.email,
+          updatedAt: Date.now()
+        });
+        document.getElementById("fac-link-email").value = "";
+        showAppToast(`✅ Linked ${email} → ${facultyName}`, "success");
+      } catch (err) {
+        showAppToast("Could not link: " + (err.message || err.code), "warn");
+      }
+    };
+
+    box.querySelectorAll("[data-act]").forEach(btn => {
+      btn.onclick = async () => {
+        const { act, em, nm } = btn.dataset;
+        if (act === "unlink") {
+          if (!confirm(`Unlink ${em} from ${nm}?`)) return;
+          try {
+            await db.collection("faculty_links").doc(em).delete();
+            await db.collection("faculty_status").doc(em).delete().catch(() => {});
+            showAppToast(`Unlinked ${em}`, "info");
+          } catch (err) {
+            showAppToast("Could not unlink: " + (err.message || err.code), "warn");
+          }
+        } else {
+          saveFacultyStatus({ email: em, facultyName: nm, status: act, note: "" });
+        }
+      };
+    });
+  }
+
+  /* --- 4. Live Badges in Search Dropdown & Bio Toast --- */
+  function enhanceDropdownFacultyBadges() {
+    const dd = document.getElementById("search-dropdown");
+    if (!dd) return;
+    dd.querySelectorAll(".search-item").forEach(el => {
+      const old = el.querySelector(".fac-dd-pill");
+      if (old) old.remove();
+      const firstSpan = el.querySelector("span:not(.room-cat-icon):not(.room-badge-wrap):not(.search-cat)");
+      if (!firstSpan) return;
+      const rawName = firstSpan.textContent.replace(/^[★🕒📍🧭]\s*/, "").trim();
+      const entry = CAMPUS_DIRECTORY.find(d => d.name === rawName);
+      if (!entry || !isFacultyEntry(entry)) return;
+      const rec = getFacultyStatusRecord(entry.name);
+      if (!isFreshRecord(rec)) return;
+      const m = statusMeta(rec);
+      const pill = document.createElement("span");
+      pill.className = `fac-status-pill fac-dd-pill ${m.cls}`;
+      pill.style.marginLeft = "6px";
+      pill.innerHTML = `<span class="fac-dot"></span>${esc(m.short)}`;
+      const wrap = el.querySelector(".room-badge-wrap");
+      if (wrap) wrap.prepend(pill);
+      else el.appendChild(pill);
+    });
+  }
+
+  let lastBioRoom = "";
+  function injectBioToastStatus(roomName) {
+    const content = document.getElementById("bio-toast-content");
+    if (!content) return;
+    content.querySelector(".fac-toast-banner")?.remove();
+    const entry = CAMPUS_DIRECTORY.find(d => d.name === roomName);
+    if (!entry || !isFacultyEntry(entry)) return;
+    const m = statusMeta(getFacultyStatusRecord(roomName));
+    const banner = document.createElement("div");
+    banner.className = "fac-toast-banner";
+    banner.innerHTML =
+      `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">` +
+        `<span class="fac-status-pill ${m.cls}"><span class="fac-dot"></span>${esc(m.label)}</span>` +
+        (m.ago ? `<span class="fac-toast-meta">Updated ${esc(m.ago)}</span>` : "") +
+      `</div>` +
+      (m.note ? `<div class="fac-toast-note">“${esc(m.note)}”</div>` : "") +
+      ((m.key === "class" && m.room && m.room !== roomName)
+        ? `<div><button type="button" class="bio-action-btn" style="background:rgba(250,204,21,0.2);color:#fde047;border-color:rgba(250,204,21,0.5);" onclick="focusLocationOnMap('${escJ(m.room)}')">🚪 Go to ${esc(m.room)}</button></div>`
+        : "");
+    const actions = content.querySelector(".bio-toast-actions");
+    if (actions) content.insertBefore(banner, actions);
+    else content.appendChild(banner);
+  }
+
+  /* --- 5. Wire Chip Bar, Modals, Badge, Auth & Firestore --- */
+  function patchIntegrations() {
+    if (typeof window.focusLocationOnMap === "function" && !window.focusLocationOnMap._facWrapped) {
+      const orig = window.focusLocationOnMap;
+      const wrapped = function (locationName, btnElement) {
+        lastBioRoom = locationName || "";
+        const res = orig.apply(this, arguments);
+        injectBioToastStatus(locationName);
+        return res;
+      };
+      wrapped._facWrapped = true;
+      window.focusLocationOnMap = wrapped;
+    }
+
+    if (typeof window.renderChipBar === "function" && !window.renderChipBar._facWrapped) {
+      const orig = window.renderChipBar;
+      const wrapped = function () {
+        const res = orig.apply(this, arguments);
+        const sec = document.getElementById("mobile-secondary-chips") || document.getElementById("chip-bar");
+        if (sec && !sec.querySelector(".fac-chip-live")) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fac-chip-live";
+          btn.textContent = "👨‍🏫 Faculty Live";
+          btn.title = "View live availability of faculty";
+          btn.onclick = () => window.openFacultyBoardModal();
+          sec.prepend(btn);
+        }
+        return res;
+      };
+      wrapped._facWrapped = true;
+      window.renderChipBar = wrapped;
+      window.renderChipBar();
+    }
+
+    if (typeof window.openAuthModal === "function" && !window.openAuthModal._facWrapped) {
+      const orig = window.openAuthModal;
+      const wrapped = function () {
+        const res = orig.apply(this, arguments);
+        renderProfileFacultyCard();
+        return res;
+      };
+      wrapped._facWrapped = true;
+      window.openAuthModal = wrapped;
+    }
+
+    if (typeof window.openManageModal === "function" && !window.openManageModal._facWrapped) {
+      const orig = window.openManageModal;
+      const wrapped = function () {
+        const res = orig.apply(this, arguments);
+        renderManageFacultyPanel();
+        return res;
+      };
+      wrapped._facWrapped = true;
+      window.openManageModal = wrapped;
+    }
+
+    if (typeof window.updateTopRoleUI === "function" && !window.updateTopRoleUI._facWrapped) {
+      const orig = window.updateTopRoleUI;
+      const wrapped = function () {
+        const res = orig.apply(this, arguments);
+        const u = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+        const badge = document.getElementById("user-badge-btn");
+        if (u && u.role === "user" && findLinkForEmail(u.email) && badge) {
+          badge.textContent = `👨‍🏫 ${getDisplayName(u)}`;
+          badge.classList.add("admin");
+        }
+        return res;
+      };
+      wrapped._facWrapped = true;
+      window.updateTopRoleUI = wrapped;
+    }
+  }
+
+  function startFacultyListeners() {
+    if (facListenersStarted || typeof db === "undefined" || !db) return;
+    facListenersStarted = true;
+
+   if (typeof firebase !== "undefined" && firebase.auth) {
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user || user.isAnonymous || !user.emailVerified) { FACULTY_LINKS = {}; refreshAllFacultyUI(); return; }
+    const em = user.email.toLowerCase();
+    if (typeof isStaffMember === "function" && isStaffMember()) {
+      db.collection("faculty_links").onSnapshot(snap => {
+        const next = {};
+        snap.docs.forEach(d => { const data = d.data() || {}; next[String(data.email || d.id).toLowerCase()] = { ...data, email: String(data.email || d.id).toLowerCase() }; });
+        FACULTY_LINKS = next;
+        refreshAllFacultyUI();
+      });
+    } else {
+      db.collection("faculty_links").doc(em).onSnapshot(doc => {
+        FACULTY_LINKS = doc.exists ? { [em]: { ...doc.data(), email: em } } : {};
+        if (typeof window.updateTopRoleUI === "function") window.updateTopRoleUI();
+        refreshAllFacultyUI();
+      });
+    }
+  });
+}
+
+    db.collection("faculty_status").onSnapshot(snap => {
+      const next = {};
+      snap.docs.forEach(d => {
+        const data = d.data() || {};
+        if (data.facultyName) next[data.facultyName] = data;
+      });
+      FACULTY_STATUS = next;
+      localStorage.setItem(FAC_STATUS_CACHE_KEY, JSON.stringify(next));
+      refreshAllFacultyUI();
+    }, err => console.warn("faculty_status listen error:", err));
+  }
+
+  /* =========================================================
+     PART B: HUGE OFFLINE / FALLBACK AI LIBRARY
+     ========================================================= */
+  const origFindAppHelp = window.findAppHelpReply;
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // Safe arithmetic parser (no eval!)
+  function evalSafeMath(expr) {
+    const clean = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
+    if (!/^[\d+\-*/().%]{3,40}$/.test(clean) || !/[+\-*/%]/.test(clean)) return null;
+    let i = 0;
+    const peek = () => clean[i];
+    const eat  = () => clean[i++];
+    function parseNum() {
+      let neg = false;
+      if (peek() === "-") { neg = true; eat(); }
+      else if (peek() === "+") eat();
+      let res;
+      if (peek() === "(") {
+        eat(); res = parseAdd();
+        if (eat() !== ")") return NaN;
+      } else {
+        const start = i;
+        while (i < clean.length && /[\d.]/.test(clean[i])) i++;
+        if (i === start) return NaN;
+        res = parseFloat(clean.slice(start, i));
+      }
+      return neg ? -res : res;
+    }
+    function parseMul() {
+      let left = parseNum();
+      while (["*","/","%"].includes(peek())) {
+        const op = eat(), right = parseNum();
+        if (op === "*") left *= right;
+        else if (op === "/") left = right === 0 ? NaN : left / right;
+        else left = right === 0 ? NaN : left % right;
+      }
+      return left;
+    }
+    function parseAdd() {
+      let left = parseMul();
+      while (peek() === "+" || peek() === "-") {
+        const op = eat(), right = parseMul();
+        left = op === "+" ? left + right : left - right;
+      }
+      return left;
+    }
+    const ans = parseAdd();
+    if (i !== clean.length || !Number.isFinite(ans)) return null;
+    return Number(ans.toFixed(6));
+  }
+
+  const JOKES_EN = [
+    "Why did the engineering student bring a ladder to UIT? Because someone said the 3rd-floor lectures were <b>next level</b>! 😂",
+    "Why do programmers prefer dark mode? Because <b>light attracts bugs</b>! 🐛",
+    "Teacher: Why are you late? Student: Because of a sign on the road! Teacher: What sign? Student: <b>'College Ahead — Go Slow'</b> 😂",
+    "There are only 10 kinds of people in the world: those who understand binary, and those who don't! 😄",
+    "My GPA is like my phone battery — starts at 100% in theory and mysteriously drops before lunch! 🔋",
+    "Why did the computer go to the doctor? It caught a <b>byte</b> of a virus! 🖥️",
+    "Attendance rule of physics: the one day you skip class is the exact day the teacher gives <b>extra marks</b>! 😭",
+    "Why was the math book sad? Because it had <b>too many problems</b>! 📘",
+    "Debugging is like being a detective in a crime movie where <b>you are also the culprit</b>! 🕵️",
+    "A SQL query walks into a bar, sees two tables, and asks: <b>'Can I join you?'</b> 😂"
+  ];
+  const JOKES_HI = [
+    "Engineering student ki life ka sabse bada mystery: <b>'Syllabus itna bada hai aur neend itni pyari kyun?'</b> 😂",
+    "Teacher: Tum late kyun aaye? Student: Sir sapne mein code compile kar raha tha, <b>error hi nahi gaya</b>! 💻",
+    "B.Tech ka sabse bada jhooth: <b>'Kal se roz 6 baje uth ke padhunga!'</b> 😂",
+    "Viva examiner: Ye topic aata hai? Student: Sir, <b>title to suna-suna lag raha hai</b>! 😅",
+    "Attendance 74% ho to student ko apne phone se zyada <b>calendar se dar</b> lagta hai! 😭",
+    "Ek hi din bunk maaro aur usi din professor bol dete hain: <b>'Aaj ka topic seedha exam mein aayega!'</b> 😂",
+    "Dost: Assignment ho gaya? Main: Bas <b>naam aur roll number</b> likhna baki hai... aur answers bhi! 📝",
+    "Wi-Fi aur class lecture mein ek farak hai — Wi-Fi band ho to sab jag jaate hain, lecture start ho to <b>sab so jaate hain</b>! 😴"
+  ];
+  const QUOTES_EN = [
+    "Small daily progress adds up to massive results. Keep going! 💪",
+    "Don't stress about perfection — done beats perfect every time. 🚀",
+    "One tough lecture doesn't define your semester. You've got this! ✨",
+    "Start with just 15 focused minutes — momentum handles the rest. ⏱️",
+    "Believe in the effort you're putting in today; future-you will thank you. 🌟",
+    "Confusion is just the first step right before understanding clicks. 💡"
+  ];
+  const QUOTES_HI = [
+    "Roz thoda-thoda padho — exam ke time panic ki zaroorat hi nahi padegi! 💪",
+    "Bas shuruwat karo, 15 minute baad apne aap flow ban jayega! 🚀",
+    "Ek mushkil subject se poora semester decide nahi hota. Keep going! ✨",
+    "Mehnat silent rakho, result khud shor macha dega! 🌟"
+  ];
+  const FACTS = [
+    "Fun fact: The first computer bug in 1947 was literally a real moth stuck inside a Harvard Mark II relay! 🦋",
+    "Fun fact: Prayagraj is one of the oldest living cities in India and home to the famous Triveni Sangam! 🌊",
+    "Fun fact: Over 90% of the world's currency exists only digitally inside databases! 💻",
+    "Fun fact: A single Google search triggers more computing power than it took to send Apollo 11 to the Moon! 🚀",
+    "Fun fact: The first 1 GB hard drive (1980) weighed over 250 kg and cost around $40,000! 💾"
+  ];
+  const RIDDLES = [
+    ["I have keys, but no locks; space, but no room; you can enter, but can't go outside. What am I?", "A <b>keyboard</b>! ⌨️"],
+    ["The more you take, the more you leave behind. What am I?", "<b>Footsteps</b>! 👣"],
+    ["What has hands and a face, yet can't hold anything or smile?", "A <b>clock</b>! 🕒"],
+    ["What gets wetter the more it dries?", "A <b>towel</b>! 🧺"]
+  ];
+
+  function answerFacultyLiveQuery(q, isHinglish) {
+    const lower = q.toLowerCase();
+    const asksStatus = /\b(free|available|avail|busy|in\s+cabin|in\s+class|away|status|tracker|right\s+now|abhi|kaha\s+hai|kahan\s+hai|kidhar\s+hai|hai\s+kya|hain\s+kya|milega|milengi|milenge|present|live)\b/i.test(lower);
+    const asksWho = /\b(who|which|kaun|kon|all|sab|list|show)\b/i.test(lower) && /\b(faculty|teachers?|sir|mam|ma'am|hod|cabin|free|available|class|away)\b/i.test(lower);
+
+    if (asksWho && !/\b(made|built|created|banaya)\b/i.test(lower)) {
+      const fac = getFacultyEntries();
+      const inCabin = fac.filter(f => statusMeta(getFacultyStatusRecord(f.name)).key === "cabin");
+      const inClass = fac.filter(f => statusMeta(getFacultyStatusRecord(f.name)).key === "class");
+      const away    = fac.filter(f => statusMeta(getFacultyStatusRecord(f.name)).key === "away");
+
+      let wantList = fac;
+      let heading = isHinglish ? "👨‍🏫 <b>Live Faculty Status:</b>" : "👨‍🏫 <b>Live Faculty Status:</b>";
+      if (/\b(in\s+cabin|free|available|avail)\b/i.test(lower)) { wantList = inCabin; heading = isHinglish ? "🟢 <b>Abhi Cabin mein available faculty:</b>" : "🟢 <b>Faculty currently In Cabin:</b>"; }
+      else if (/\b(in\s+class|teaching)\b/i.test(lower)) { wantList = inClass; heading = isHinglish ? "🟡 <b>Abhi Class mein faculty:</b>" : "🟡 <b>Faculty currently In Class:</b>"; }
+      else if (/\b(away|busy)\b/i.test(lower)) { wantList = away; heading = isHinglish ? "🔴 <b>Abhi Away faculty:</b>" : "🔴 <b>Faculty currently Away:</b>"; }
+
+      if (wantList.length === 0) {
+        return (isHinglish
+          ? `Abhi is filter mein kisi faculty ne live status update nahi kiya hai.`
+          : `No faculty members currently have that live status set right now.`) +
+          `<br><button class="map-jump-btn" onclick="openFacultyBoardModal()">👨‍🏫 ${isHinglish ? "Poora Board Dekho" : "Open Faculty Live Board"}</button>`;
+      }
+
+      const items = wantList.slice(0, 8).map(f => {
+        const m = statusMeta(getFacultyStatusRecord(f.name));
+        return `• <b>${esc(f.name)}</b> — ${m.icon} ${esc(m.label)}${m.ago ? ` <small style="color:#94a3b8;">(${esc(m.ago)})</small>` : ""}`;
+      }).join("<br>");
+      return `${heading}<br>${items}` +
+        `<br><button class="map-jump-btn" onclick="openFacultyBoardModal()">👨‍🏫 ${isHinglish ? "Live Board Kholo" : "Open Faculty Live Board"}</button>`;
+    }
+
+    if (asksStatus && typeof findLocalMatches === "function") {
+      const matches = findLocalMatches(q).filter(isFacultyEntry);
+      if (matches.length > 0) {
+        const f = matches[0];
+        const m = statusMeta(getFacultyStatusRecord(f.name));
+        const liveHtml = window.getFacultyStatusHtml(f.name);
+        const jumpRoom = (m.key === "class" && m.room && m.room !== f.name) ? m.room : f.name;
+        const msg = m.key === "stale"
+          ? (isHinglish ? `<b>${esc(f.name)}</b> ne aaj apna live status update nahi kiya hai. Aap unka cabin map par dekh sakte ho:` : `<b>${esc(f.name)}</b> hasn't updated their live status today. You can still jump to their cabin:`)
+          : (isHinglish ? `<b>${esc(f.name)}</b> ka live status:` : `Live status for <b>${esc(f.name)}</b>:`);
+        return `${msg}${liveHtml}<button class="map-jump-btn" onclick="focusLocationOnMap('${escJ(jumpRoom)}', this)">📍 ${isHinglish ? "Map pe Dikhao:" : "Show on Map:"} ${esc(jumpRoom)}</button> ` +
+          (jumpRoom !== f.name ? `<button class="map-jump-btn" onclick="focusLocationOnMap('${escJ(f.name)}', this)">🏛️ Cabin</button>` : "") +
+          ` <button class="map-jump-btn" style="background:#334155;color:#fff;" onclick="openFacultyBoardModal()">👨‍🏫 All Faculty</button>`;
+      }
+    }
+    return null;
+  }
+
+  function answerDirectoryListQuery(q, isHinglish) {
+    const lower = q.toLowerCase();
+    const isList = /\b(list|all|show|how\s+many|kitne|kitni|sab|saare|sare|batao|dikhao|count|kya\s+kya|what\s+is\s+in|whats\s+in)\b/i.test(lower);
+
+    // Block + Room floor decoder: e.g. "B-202 kaunsa floor hai" / "which floor is C301"
+    const codeMatch = lower.match(/\b([abc])\s*-?\s*([123]\d{2})\b/);
+    if (codeMatch && /\b(floor|manzil|block|which|kaunsa|konsa|where|kaha|kahan)\b/i.test(lower)) {
+      const blk = codeMatch[1].toUpperCase();
+      const num = codeMatch[2];
+      const flr = num[0] === "1" ? "1st Floor" : num[0] === "2" ? "2nd Floor" : "3rd Floor";
+      const found = CAMPUS_DIRECTORY.find(d => d.name.toLowerCase().replace(/[^a-z0-9]/g, "") === (codeMatch[1] + num));
+      return (isHinglish
+        ? `🏢 <b>${blk}-${num}</b> <b>Block ${blk}</b> ke <b>${flr}</b> par hai! (100s = 1st, 200s = 2nd, 300s = 3rd floor.)`
+        : `🏢 <b>${blk}-${num}</b> is in <b>Block ${blk}, ${flr}</b>! (Rule: 100s = 1st, 200s = 2nd, 300s = 3rd floor.)`) +
+        (found ? `<br><button class="map-jump-btn" onclick="focusLocationOnMap('${escJ(found.name)}', this)">📍 ${esc(found.name)}</button>` : "");
+    }
+
+    if (!isList) return null;
+
+    const listFmt = (title, items, limit = 10) => {
+      if (!items.length) return null;
+      const body = items.slice(0, limit).map(i => `• <b>${esc(i.name)}</b>`).join("<br>");
+      const extra = items.length > limit ? `<br><small style="color:#94a3b8;">…and ${items.length - limit} more in Search / Category slider.</small>` : "";
+      const pills = items.slice(0, 4).map(i => `<button class="pill-btn" onclick="focusLocationOnMap('${escJ(i.name)}')">${esc(i.name)}</button>`).join("");
+      return `<b>${title} (${items.length}):</b><br>${body}${extra}<div class="suggestion-pills">${pills}</div>`;
+    };
+
+    if (/\b(labs?|laboratory|workshops?)\b/i.test(lower)) return listFmt(isHinglish ? "🧪 Campus Labs & Workshop" : "🧪 Campus Labs & Workshop", CAMPUS_DIRECTORY.filter(d => /lab|workshop/i.test(d.cat + " " + d.name)), 14);
+    if (/\b(washrooms?|toilets?|restrooms?)\b/i.test(lower)) {
+      let w = CAMPUS_DIRECTORY.filter(d => /washroom/i.test(d.cat + " " + d.name));
+      if (/\b(boys?|male|gents)\b/i.test(lower)) w = w.filter(d => /boy|male/i.test(d.name) && !/female/i.test(d.name));
+      if (/\b(girls?|female|ladies)\b/i.test(lower)) w = w.filter(d => /girl|female/i.test(d.name));
+      return listFmt("🚻 Washrooms", w, 10);
+    }
+    if (/\bblock\s*a\b/i.test(lower)) return listFmt("🏫 Block A Rooms", CAMPUS_DIRECTORY.filter(d => /^a-?\d/i.test(d.name) || /block a/i.test(d.cat)), 14);
+    if (/\bblock\s*b\b/i.test(lower)) return listFmt("🏫 Block B Rooms", CAMPUS_DIRECTORY.filter(d => /^b-?\d/i.test(d.name) || /block b/i.test(d.cat)), 14);
+    if (/\bblock\s*c\b/i.test(lower)) return listFmt("🏫 Block C Rooms", CAMPUS_DIRECTORY.filter(d => /^c-?\d/i.test(d.name) || /block c/i.test(d.cat)), 14);
+    if (/\b(gates?|entrances?|parking)\b/i.test(lower)) return listFmt("🚪 Gates & Parking", CAMPUS_DIRECTORY.filter(d => /entrance|parking|gate/i.test(d.cat + " " + d.name)), 10);
+    if (/\b(halls?|auditorium|seminar|conference|assembly)\b/i.test(lower)) return listFmt("🎤 Halls", CAMPUS_DIRECTORY.filter(d => /hall/i.test(d.cat + " " + d.name)), 10);
+    if (/\b(medical|opd|clinic|hospital|doctor|first\s*aid)\b/i.test(lower)) return listFmt("🏥 Medical & OPD", CAMPUS_DIRECTORY.filter(d => /medical|opd/i.test(d.cat + " " + d.name)), 8);
+    if (/\b(offices?|hod|dean|principal|ceo|admin)\b/i.test(lower)) return listFmt("🏛️ Main Offices", CAMPUS_DIRECTORY.filter(d => /admin/i.test(d.cat) || /hod office|principal|dean|chief executive/i.test(d.name)), 10);
+    if (/\b(faculty|teachers?|professors?|cabins?)\b/i.test(lower)) return listFmt("👨‍🏫 Faculty Cabins", getFacultyEntries(), 12);
+    if (/\b(rooms?|locations?|places?|total)\b/i.test(lower) && /\b(how\s+many|kitne|kitni|total|count)\b/i.test(lower)) {
+      return isHinglish
+        ? `📍 Abhi is campus map directory mein total <b>${CAMPUS_DIRECTORY.length} locations</b> listed hain (classrooms, labs, faculty cabins, offices, washrooms, halls, gates aur parking)!`
+        : `📍 There are currently <b>${CAMPUS_DIRECTORY.length} locations</b> listed on the campus map (classrooms, labs, faculty cabins, offices, washrooms, halls, gates & parking)!`;
+    }
+    return null;
+  }
+
+  window.findAppHelpReply = function (question, isHinglish) {
+    const q = String(question || "").trim();
+    const lower = q.toLowerCase();
+
+    // 1. Live Faculty Tracker queries (always checked first!)
+    const facReply = answerFacultyLiveQuery(q, isHinglish);
+    if (facReply) return facReply;
+
+    // 2. Dynamic Directory list/count/floor decoder queries
+    const dirReply = answerDirectoryListQuery(q, isHinglish);
+    if (dirReply) return dirReply;
+
+    // 3. Safe Arithmetic Calculator
+    const mathRaw = lower.replace(/^(what\s+is|calc|calculate|solve|kitna\s+hoga|batao)\s+/i, "").replace(/[=?]+$/g, "").trim();
+    const mathAns = evalSafeMath(mathRaw);
+    if (mathAns !== null) {
+      return `🧮 <b>${esc(mathRaw)}</b> = <b>${mathAns}</b>`;
+    }
+
+    // 4. Current Time / Date / Day
+    if (/\b(what\s+time|current\s+time|time\s+kya|kitne\s+baje|kya\s+time)\b/i.test(lower)) {
+      return `🕒 ${isHinglish ? "Abhi time ho raha hai:" : "The current time is:"} <b>${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b>`;
+    }
+    if (/\b(what\s+date|today'?s?\s+date|what\s+day|aaj\s+kya\s+(date|din|tarikh)|date\s+kya)\b/i.test(lower)) {
+      return `📅 ${isHinglish ? "Aaj hai:" : "Today is:"} <b>${new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b>`;
+    }
+
+    // 5. Coin flip / Dice / Random
+    if (/\b(flip\s+a?\s*coin|toss|heads?\s+or\s+tails?|sikka)\b/i.test(lower)) {
+      const side = Math.random() < 0.5 ? "Heads 🪙" : "Tails 🪙";
+      return isHinglish ? `Toss result: <b>${side}</b>!` : `Coin landed on: <b>${side}</b>!`;
+    }
+    if (/\b(roll\s+a?\s*dice?|dice|paasa)\b/i.test(lower)) {
+      return `🎲 ${isHinglish ? "Dice roll:" : "You rolled a"} <b>${Math.floor(Math.random() * 6) + 1}</b>!`;
+    }
+
+    // 6. Jokes / Quotes / Facts / Riddles
+    if (/\b(joke|funny|hasao|hasi|comedy|meme)\b/i.test(lower)) return pick(isHinglish ? JOKES_HI : JOKES_EN);
+    if (/\b(motivat|quote|inspir|himmat|shayari|demotivat|haar|give\s+up)\b/i.test(lower)) return pick(isHinglish ? QUOTES_HI : QUOTES_EN);
+    if (/\b(fun\s*fact|random\s+fact|amazing\s+fact|fact\s+batao|kuch\s+interesting)\b/i.test(lower)) return pick(FACTS);
+    if (/\b(riddle|paheli|puzzle)\b/i.test(lower)) {
+      const [rq, ra] = pick(RIDDLES);
+      return `🧩 <b>Riddle:</b> ${rq}<br><br><i>Answer:</i> ${ra}`;
+    }
+
+    // 7. Existing official app-help handler (features, greetings, navigation tips, credits, etc.)
+    if (typeof origFindAppHelp === "function") {
+      const existing = origFindAppHelp(q, isHinglish);
+      if (existing) return existing;
+    }
+
+    // 8. Extended App Features & Easter Eggs
+    if (/\b(faculty\s*(live|tracker|status)|teacher\s*tracker|live\s*status|cabin\s*status)\b/i.test(lower)) {
+      return (isHinglish
+        ? `👨‍🏫 <b>Live Faculty Tracker:</b> Slider mein <b>👨‍🏫 Faculty Live</b> par tap karke sab teachers ka real-time status (🟢 In Cabin, 🟡 In Class, 🔴 Away) ek sath dekhein—ya search dropdown aur teacher card par live dot dekhein!`
+        : `👨‍🏫 <b>Live Faculty Tracker:</b> Tap <b>👨‍🏫 Faculty Live</b> in the top slider to view real-time availability (🟢 In Cabin, 🟡 In Class, 🔴 Away) for all teachers—plus live dots appear in Search and room cards!`) +
+        `<br><button class="map-jump-btn" onclick="openFacultyBoardModal()">👨‍🏫 Open Faculty Live Board</button>`;
+    }
+    if (/\b(robot|robo|mascot|butterfly|butterflies|humming|pink\s*robot|angry|squeak)\b/i.test(lower)) {
+      return isHinglish
+        ? `🤖 <b>Cute Chat Robot:</b> Is robot par 1–3 baar tap karo to woh hasta hai aur blush karta hai! 4+ baar lagatar tap karo to gussa ho jata hai 😠 Aur 10 sec idle rakhne par kabhi humming, kabhi butterflies aur kabhi pink robot aata hai!`
+        : `🤖 <b>Chat Robot:</b> Tap the robot 1–3 times to make it laugh & blush! Tap 4+ times fast and it gets grumpy 😠 Leave chat idle for 10s to watch random animations like humming, butterflies, or a pink robot visit!`;
+    }
+    if (/\b(clear\s*chat|delete\s*chat|memory|history|remember|yaad)\b/i.test(lower)) {
+      return isHinglish
+        ? `🗑️ Chat header mein <b>trash icon (🗑️)</b> se aap poori chat history clear kar sakte ho. Ye aapke browser mein saved rehti hai taaki refresh karne par bhi baat-cheet aur map buttons safe rahein!`
+        : `🗑️ Tap the <b>trash icon (🗑️)</b> in the chat header to wipe your conversation. Chat history is stored locally on your device so your messages and map buttons survive page reloads!`;
+    }
+    if (/\b(terms|conditions|privacy|policy|data|safe|delete\s+account)\b/i.test(lower)) {
+      return isHinglish
+        ? `📜 <b>Terms & Privacy:</b> Aap <b>Settings → Terms & Conditions</b> mein poori details padh sakte ho. Apna account/data delete karwane ke liye Sign In karke <b>Suggestions / Complaints</b> mein request bhejein.<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Settings Kholo</button>`
+        : `📜 <b>Terms & Privacy:</b> You can read the full notice inside <b>Settings → Terms & Conditions</b>. For account/data deletion, sign in and send a request via <b>Suggestions / Complaints</b>.<br><button class="map-jump-btn" onclick="openSettingsModal()">⚙️ Open Settings</button>`;
+    }
+    if (/\b(offline|no\s+internet|network\s+error|not\s+loading|slow\s+map|lag|hanging)\b/i.test(lower)) {
+      return isHinglish
+        ? `📡 <b>Map slow/offline?</b> Offline hone par bhi room search, directory aur mera basic chat kaam karta hai! Smooth speed ke liye <b>Settings → Lite / Battery Saver Mode</b> ON karein.<br><button class="map-jump-btn" onclick="openSettingsModal()">⚡ Lite Mode Kholo</button>`
+        : `📡 <b>Slow map or offline?</b> Room search, directory, and basic chat still work offline! Turn on <b>Lite / Battery Saver Mode</b> in <b>Settings</b> for smoother performance on weaker connections.<br><button class="map-jump-btn" onclick="openSettingsModal()">⚡ Open Settings</button>`;
+    }
+    if (/\b(floor\s*number|room\s*number|room\s*code|numbering|100s|200s|300s)\b/i.test(lower)) {
+      return isHinglish
+        ? `🏢 <b>Room Number Guide:</b><br>• Letter = Block (<b>A</b>, <b>B</b>, <b>C</b>)<br>• <b>1xx</b> = 1st Floor (e.g., B-101)<br>• <b>2xx</b> = 2nd Floor (e.g., B-202)<br>• <b>3xx</b> = 3rd Floor (e.g., C-301)<br>• Gates, Parking & Playground = Ground Floor.`
+        : `🏢 <b>Room Number Guide:</b><br>• Letter = Block (<b>A</b>, <b>B</b>, <b>C</b>)<br>• <b>1xx</b> = 1st Floor (e.g., B-101)<br>• <b>2xx</b> = 2nd Floor (e.g., B-202)<br>• <b>3xx</b> = 3rd Floor (e.g., C-301)<br>• Gates, Parking & Playground = Ground Floor.`;
+    }
+    if (/\b(video|photo|demo|guide|how\s+app\s+works)\b/i.test(lower)) {
+      return (isHinglish ? `Ye lijiye quick demo options:` : `Here are quick visual guides:`) +
+        `<div class="suggestion-pills"><button class="pill-btn" onclick="appMedia('video')">🎬 Video</button><button class="pill-btn" onclick="appMedia('photo')">🖼️ Photo</button><button class="pill-btn" onclick="startTutorial()">🧭 4-Step Tour</button></div>`;
+    }
+
+    // 9. College Info & Student Life (no fabricated fees/numbers/timings!)
+    if (/\b(uit|united\s+institute|full\s+form|prayagraj|naini|which\s+college)\b/i.test(lower)) {
+      return isHinglish
+        ? `🎓 <b>UIT Prayagraj</b> = <b>United Institute of Technology</b>, Prayagraj (part of United Group of Institutions). Ye indoor map aapko Block A, B, C ke rooms, labs, faculty cabins aur halls dhundhne mein madad karta hai!`
+        : `🎓 <b>UIT Prayagraj</b> stands for <b>United Institute of Technology</b>, Prayagraj (United Group of Institutions). This interactive map helps you find rooms, labs, faculty cabins, and halls across Blocks A, B & C!`;
+    }
+    if (/\b(exam|viva|study\s*tip|padhai|backlog|marks|gpa|cgpa|notes|syllabus)\b/i.test(lower)) {
+      return isHinglish
+        ? `📚 <b>Quick Study Tips:</b><br>1. Pichle saal ke papers aur important topics pehle cover karo.<br>2. 25 min focus + 5 min break (Pomodoro) try karo.<br>3. Likh ke practice karo—viva aur theory dono mein yaad rehta hai.<br><i>(Official exam dates/rooms hamesha college notice board par verify karein.)</i>`
+        : `📚 <b>Quick Study Tips:</b><br>1. Prioritize previous-year questions and high-weight topics.<br>2. Try 25 min focused study + 5 min break (Pomodoro).<br>3. Summarize key formulas/diagrams in your own words.<br><i>(Always verify official exam dates and rooms on college notices.)</i>`;
+    }
+    if (/\b(attendance|bunk|skip\s+class|chutti)\b/i.test(lower)) {
+      return isHinglish
+        ? `😅 Bunk ka plan? Pehle apni attendance check kar lena! Safe side rehne ke liye minimum attendance requirement follow karo. Official attendance rules ke liye department/ERP check karein.`
+        : `😅 Thinking of skipping a class? Double-check your attendance first! Check the college ERP or your department notice for official attendance rules.`;
+    }
+    if (/\b(fee|fees|scholarship|admission|timing|holiday|bus|hostel|id\s*card|wifi|wi-fi|lost\s+and\s+found|placement)\b/i.test(lower)) {
+      return (isHinglish
+        ? `ℹ️ Official timings, fees, admissions, Wi-Fi, bus, hostel ya lost & found info ke liye kripya <b>Reception</b> ya official UIT notice/office se sampark karein.`
+        : `ℹ️ For official timings, fees, admissions, Wi-Fi, bus, hostel, or lost & found help, please check with <b>Reception</b> or the official UIT office/notices.`) +
+        `<br><button class="map-jump-btn" onclick="focusLocationOnMap('reception', this)">📍 Show Reception</button>`;
+    }
+    if (/\b(emergency|hurt|sick|fever|injury|ambulance|bimar|tabiyat|chot)\b/i.test(lower)) {
+      return (isHinglish
+        ? `🏥 Agar kisi ko medical help chahiye, to seedha <b>General OPD-1</b> ya <b>Specialist OPD</b> jayein. Serious emergency mein turant college staff/security ko bulayein.`
+        : `🏥 For medical assistance, head to <b>General OPD-1</b> or <b>Specialist OPD</b>. In a serious emergency, immediately alert nearby college staff or security.`) +
+        `<br><button class="map-jump-btn" onclick="focusLocationOnMap('General OPD-1', this)">🏥 General OPD-1</button> <button class="map-jump-btn" onclick="focusLocationOnMap('Specialist OPD', this)">🏥 Specialist OPD</button>`;
+    }
+    if (/\b(coding|programming|dsa|python|java|c\+\+|web\s*dev|hackathon|project|github)\b/i.test(lower)) {
+      return isHinglish
+        ? `💻 <b>Coding Tip:</b> Ek language ache se pick karo (C++/Java/Python), roz 1–2 DSA questions solve karo, aur chhote real projects (jaise ye campus map!) banate raho. Ideation ke liye aap <b>Innovation Lab</b> ya <b>UNITED INCUBATION HUB</b> bhi dekh sakte ho!`
+        : `💻 <b>Coding Tip:</b> Master one core language (C++, Java, or Python), solve 1–2 DSA problems daily, and build real projects you're excited about. Check out the <b>Innovation Lab</b> or <b>UNITED INCUBATION HUB</b> on the map too!`;
+    }
+
+    // 10. Rich Casual Small Talk & Empathy
+    if (/\b(are\s+you\s+(human|real|alive|a\s+person|a\s+bot|a\s+robot)|insaan|asli\s+ho)\b/i.test(lower)) {
+      return isHinglish ? `Main 100% digital AI buddy hoon 🤖—neend nahi aati, chai nahi chahiye, bas Wi-Fi aur aapke sawaal!` : `I'm a friendly digital campus AI 🤖—no sleep needed, just pure code and campus knowledge!`;
+    }
+    if (/\b(how\s+old|your\s+age|birthday|age\s+kya|umar|janamdin)\b/i.test(lower)) {
+      return isHinglish ? `Digital AI hoon, meri koi umar nahi hoti 😄 Jab bhi page kholte ho, ekdum fresh rehta hoon!` : `I'm timeless in the digital world 😄 Freshly loaded every time you visit the map!`;
+    }
+    if (/\b(where\s+do\s+you\s+live|kahan\s+rehte|ghar\s+kaha)\b/i.test(lower)) {
+      return isHinglish ? `Main right here aapki screen ke corner mein, UIT Prayagraj 3D map ke andar rehta hoon! 🗺️` : `I live right here inside your screen, hanging out on the UIT Prayagraj 3D map! 🗺️`;
+    }
+    if (/\b(friends?|dost|dosti|bestie)\b/i.test(lower)) {
+      return isHinglish ? `Bilkul! Hum campus buddies hain 🤝 Jab bhi class dhoondhni ho ya bore ho rahe ho, aa jana!` : `Of course! Consider us campus buddies 🤝 Drop by anytime you need directions or a chat!`;
+    }
+    if (/\b(sorry|maaf|my\s+bad|galti)\b/i.test(lower)) {
+      return isHinglish ? `Arre koi baat nahi yaar! Bilkul chill raho 😊` : `No worries at all! You're totally fine 😊`;
+    }
+    if (/\b(sad|upset|stressed|stress|anxious|depressed|lonely|tired|thak|neend|sleepy|dukhi|tension|pareshan)\b/i.test(lower)) {
+      return isHinglish
+        ? `Take a deep breath yaar 💙 Thoda paani piyo, 5 minute stretch karo aur break le lo. Chaaho to ek <button class="pill-btn" onclick="quickAsk('Joke sunao')">Joke</button> ya <button class="pill-btn" onclick="quickAsk('Motivation quote')">Motivation quote</button> sunaun?`
+        : `Take a deep breath 💙 Sip some water, stretch for 5 minutes, and give yourself a quick break. Want a <button class="pill-btn" onclick="quickAsk('Tell me a joke')">Joke</button> or a <button class="pill-btn" onclick="quickAsk('Give me motivation')">Motivational quote</button>?`;
+    }
+    if (/\b(happy|excited|party|khush|maza|yay+|hurray)\b/i.test(lower)) {
+      return isHinglish ? `Arre wah! 🎉 Sun ke bahut accha laga! Aaj kya special hai?` : `Woohoo! 🎉 Love that energy! What's making today awesome?`;
+    }
+    if (/\b(hate\s+you|stupid|dumb|useless|bad\s+bot|bakwas|bekar|pagal)\b/i.test(lower)) {
+      return isHinglish ? `Oye, itna bura bhi nahi hoon 😅 Kuch galti hui ho to batao—behtar banne ki poori koshish kar raha hoon!` : `Ouch! 😅 Still learning every day—tell me what you need and I'll try my best to help!`;
+    }
+    if (/\b(marry|gf|bf|girlfriend|boyfriend|crush|date\s+me|shaadi)\b/i.test(lower)) {
+      return isHinglish ? `Haha shukriya, par mera pehla pyaar <b>UIT Campus navigation</b> hai! 😄 Waise padhai pe focus rakhein?` : `Haha flattered, but I'm already committed to keeping the UIT campus map running smoothly! 😄`;
+    }
+    if (/\b(music|songs?|gaana|movie|film|cricket|ipl|football|game)\b/i.test(lower)) {
+      return isHinglish ? `Mera favorite? Lo-fi coding beats aur weekend pe campus ghoomna! 🎧 Waise campus mein ek <b>Music room</b> bhi hai—map pe dikhaun?<br><button class="map-jump-btn" onclick="focusLocationOnMap('Music', this)">🎵 Show Music Room</button>` : `Nothing beats lo-fi study playlists and campus breaks! 🎧 Fun fact, there's a <b>Music room</b> on the map too:<br><button class="map-jump-btn" onclick="focusLocationOnMap('Music', this)">🎵 Show Music Room</button>`;
+    }
+    if (/\b(weather|mausam|garmi|sardi|barish\s+hogi)\b/i.test(lower)) {
+      return isHinglish ? `Real-time outside weather mere paas offline nahi hai, par aap upar Sun/Moon icon daba ke yahan <b>Night & Rain mode</b> chalu kar sakte ho! 🌧️` : `I can't check live outside weather offline, but you can tap the Sun/Moon icon at the top-right to toggle <b>Night & Rain mode</b> right here! 🌧️`;
+    }
+    if (/\b(ok+|okay|hmm+|accha|acha|alright|got\s+it|samajh\s+gaya|samajh\s+gayi|nice|cool|fine)\b/i.test(lower) && q.length <= 20) {
+      return isHinglish ? `👍 Theek hai! Kuch aur chahiye ho to batana!` : `👍 Got it! Ask anytime if you need anything else!`;
+    }
+
+    return null;
+  };
+
+  /* --- 6. Boot & Watch Dropdown --- */
+  function bootFacultySystem() {
+    patchIntegrations();
+    const dd = document.getElementById("search-dropdown");
+    if (dd && !dd._facObserver) {
+      dd._facObserver = new MutationObserver(() => enhanceDropdownFacultyBadges());
+      dd._facObserver.observe(dd, { childList: true });
+    }
+document.getElementById("mtab-users")?.addEventListener("click", () => renderManageFacultyPanel());
+    // Backdrop close on #faculty-board-modal
+    document.getElementById("faculty-board-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "faculty-board-modal") e.target.style.display = "none";
+    });
+    // Wait for Firebase `db` to initialize
+    let tries = 0;
+    const poll = setInterval(() => {
+      if (typeof db !== "undefined" && db) {
+        clearInterval(poll);
+        startFacultyListeners();
+      } else if (++tries > 40) {
+        clearInterval(poll);
+      }
+    }, 250);
+    // Refresh "Xm ago" labels every minute
+    setInterval(refreshAllFacultyUI, 60000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootFacultySystem);
+  } else {
+    bootFacultySystem();
+  }
+})();
+</script>
 </body>
 </html>
 
