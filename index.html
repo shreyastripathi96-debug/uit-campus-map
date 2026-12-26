@@ -6616,6 +6616,61 @@ cancelPendingStep2Route();
       .replace(/\n/g, "<br>");
   }
 
+  function getPreloadedFallback(question, isHinglish) {
+    const q = (question || "").toLowerCase();
+    const rules = [
+      {
+        test: /\b(python|java|c\+\+|javascript|js|html|css|sql|dbms|dsa|oops?|recursion|array|linked\s*list|stack|queue)\b/i,
+        en: "💻 <b>Quick Study Tip:</b> Break the problem into small steps, dry-run with a tiny example on paper, and check edge cases (empty input, 0, duplicates). Want to see our <b>Innovation Lab</b> on the map?<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Innovation Lab', this)\">📍 Innovation Lab</button>",
+        hi: "💻 <b>Quick Study Tip:</b> Problem ko chhote steps mein todo, ek chhota example paper par dry-run karo, aur edge cases (0, empty, duplicate) check karo. Campus ka <b>Innovation Lab</b> dikhaun?<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Innovation Lab', this)\">📍 Innovation Lab</button>"
+      },
+      {
+        test: /\b(library|books?|padhna|study\s*room|quiet\s*place)\b/i,
+        en: "📚 Looking for a quiet place to study? Head to the <b>Library</b>!<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Library', this)\">📍 Show Library</button>",
+        hi: "📚 Padhne ke liye shaant jagah chahiye? Seedha <b>Library</b> chale jao!<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Library', this)\">📍 Library Dikhao</button>"
+      },
+      {
+        test: /\b(first\s*year|fresher|new\s+student|orientation|applied\s+science)\b/i,
+        en: "🎓 Welcome to UIT Prayagraj! First-year Applied Sciences is headed by <b>Dr. Dipti Tiwari(HOD)</b>. You can also explore <b>Smart chemistry lab</b>, <b>Language Laboratory</b>, and <b>Main Gate 1</b>.<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Dr. Dipti Tiwari(HOD)', this)\">📍 HOD Cabin</button>",
+        hi: "🎓 UIT Prayagraj mein swagat hai! First-year Applied Sciences ki HOD <b>Dr. Dipti Tiwari(HOD)</b> hain. Aap <b>Smart chemistry lab</b> aur <b>Language Laboratory</b> bhi map par dekh sakte ho!<br><button class=\"map-jump-btn\" onclick=\"focusLocationOnMap('Dr. Dipti Tiwari(HOD)', this)\">📍 HOD Cabin</button>"
+      },
+      {
+        test: /\b(help|madad|what\s+can\s+you|kya\s+kar\s+sakte|options?)\b/i,
+        en: "🤖 I can help with <b>campus rooms, routes (B-202 to C-101), live faculty status</b>, plus normal chat, math (<code>25*14</code>), jokes, riddles, and study tips!",
+        hi: "🤖 Main <b>campus rooms, rasta (B-202 se C-101), live faculty status</b> ke sath-sath normal baat, math (<code>25*14</code>), jokes, paheliyan aur study tips mein madad kar sakta hoon!"
+      }
+    ];
+
+    for (const r of rules) {
+      if (r.test.test(q)) return isHinglish ? r.hi : r.en;
+    }
+    return null;
+  }
+
+  async function callGeminiProxy(payload, signal) {
+    const send = (bodyObj) => fetch(AI_PROXY_URL, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj)
+    });
+
+    let res = await send(payload);
+    let data = await res.json().catch(() => ({}));
+
+    // If the worker's Gemini model doesn't support thinkingConfig, retry cleanly without it
+    if (res.status === 400 && payload.generationConfig?.thinkingConfig) {
+      const cleanPayload = {
+        ...payload,
+        generationConfig: { ...payload.generationConfig }
+      };
+      delete cleanPayload.generationConfig.thinkingConfig;
+      res = await send(cleanPayload);
+      data = await res.json().catch(() => ({}));
+    }
+    return { res, data };
+  }
+
   async function askCampusAI() {
     const input = document.getElementById("ai-input");
     const sendBtn = document.getElementById("ai-send-btn");
@@ -6624,23 +6679,18 @@ cancelPendingStep2Route();
     if (!question || isWaiting) return;
 
     const isHinglish = detectHinglish(question);
-if (!robotIsAngry) {
+    if (!robotIsAngry) {
       const isHelloOrBye = /\b(hi|hello|hey|hii+|namaste|namaskar|hola|good\s+(morning|afternoon|evening)|bye|goodbye|alvida)\b/i.test(question);
       setRobotState(isHelloOrBye ? "wave" : "nod", isHelloOrBye ? 2600 : 1500);
     }
+
     const hasGeminiKey = Boolean(AI_PROXY_URL && !AI_PROXY_URL.includes("YOUR-SUBDOMAIN"));
     addMsg(escapeHtml(question), "msg-user");
     input.value = "";
-const q = question.toLowerCase().replace(/[?!.]/g, "").trim();
-if (/^(who (are|r) (you|u)|(tum|aap|tu) (kon|kaun) (ho|hai|hain))$/.test(q)) {
-  const hindi = /kon|kaun/.test(q);
-  addMsg(hindi
-    ? "Main UIT Campus AI Guide hoon 🤖 Campus mein raasta dhoondhne mein madad karta hoon."
-    : "I'm the UIT Campus AI Guide 🤖 I help you find your way around campus.", "msg-ai");
-  return;
-}
-if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question, isHinglish)) return;
-    // 1. Always handle instant FROM → TO route commands first
+
+    if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question, isHinglish)) return;
+
+    // 1. Instant FROM -> TO map routing
     const route = extractRouteQuery(question);
     if (route) {
       const fromMatches = findLocalMatches(route.from);
@@ -6653,7 +6703,7 @@ if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question,
         if (fromItem.name === toItem.name) {
           addMsg(
             isHinglish
-              ? `Start aur destination dono <b>${fromItem.name}</b> hi lag rahe hain! Koi alag starting room ya destination bataiye.`
+              ? `Start aur destination dono <b>${fromItem.name}</b> hi lag rahe hain! Koi alag room bataiye.`
               : `Both start and destination matched <b>${fromItem.name}</b>! Please mention two different locations.`,
             "msg-ai"
           );
@@ -6687,16 +6737,16 @@ if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question,
       }
     }
 
-    // 2. If Gemini is enabled, only bypass Gemini for SHORT direct location lookups (e.g. "C104", "Electronics lab")
+    // 2. Direct short room/cabin jump (only when clearly a place lookup, not normal chat)
     const isFeatureOrGeneralQuestion =
       question.endsWith("?") ||
-      /\b(what\s+(is|are|does|do)|how\s+(to|do|does|can)|why|explain|tell\s+me|kya\s+(h|hai|karta|karti|karte|hota|hoti)|ye\s+kya|yeh\s+kya|iska\s+(kya|matlab)|samjhao|kaise\s+(use|kare|karu|chalta|kaam))\b/i.test(question);
+      /\b(what\s+(is|are|does|do)|who\s+(is|are|was|were)|how\s+(to|do|does|can)|why|when|explain|define|meaning|difference|write|code|program|story|poem|essay|summary|translate|recommend|suggest|tell\s+me|kya\s+(h|hai|karta|karti|karte|hota|hoti)|ye\s+kya|yeh\s+kya|iska\s+(kya|matlab)|samjhao|kaise)\b/i.test(question);
     const isLocationLookup =
-      /\b(where|kaha|kahan|kidhar|location|rasta|raasta|find|show\s+me)\b/i.test(question) &&
+      /\b(where|kaha|kahan|kidhar|location|rasta|raasta|find|show\s+me|cabin|room|lab)\b/i.test(question) &&
       !/\b(how\s+to\s+use|what\s+does|ye\s+kya|kya\s+karta)\b/i.test(question);
 
     const wordCount = question.split(/\s+/).length;
-    const isConversational = isFeatureOrGeneralQuestion || /\b(how|why|what|when|which|explain|tell|about|compare|better|feature|features|work|works|use|app|website|dark|night|rain|ice|frost|penguin|batman|superman|nail|secret|easter|egg|settings?|credits?|made|built|otp|login|register|feedback|complaint|share|link|voice|mic|shortcut|tour|tutorial|greeting|kaise|kese|kesa|kesi|hal|haal|kyu|kyun|kya|batao|btao|samjhao|banaya|barf|barish|raat|hi|hello|hey|namaste|thanks?|shukriya|bye|joke|bored|bore|wassup|sup|hru|aur|khana)\b/i.test(question);
+    const isConversational = isFeatureOrGeneralQuestion || /\b(how|why|what|who|when|which|explain|tell|about|compare|better|feature|features|work|works|use|app|website|dark|night|rain|ice|frost|penguin|batman|superman|nail|secret|easter|egg|settings?|credits?|made|built|otp|login|register|feedback|complaint|share|link|voice|mic|shortcut|tour|tutorial|greeting|python|java|coding|study|exam|kaise|kese|kesa|kesi|hal|haal|kyu|kyun|kya|batao|btao|samjhao|banaya|barf|barish|raat|hi|hello|hey|namaste|thanks?|shukriya|bye|joke|bored|bore|wassup|sup|hru|aur|khana)\b/i.test(question);
     const localMatches = (isFeatureOrGeneralQuestion && !isLocationLookup) ? [] : findLocalMatches(question);
 
     if (wordCount <= 4 && !isConversational && !isFeatureOrGeneralQuestion && localMatches.length === 1) {
@@ -6715,11 +6765,11 @@ if (typeof window.handleAppHelp === "function" && window.handleAppHelp(question,
       return;
     }
 
-    // 3. Call Gemini FIRST for natural conversation, follow-ups & app questions
+    // 3. Call Gemini as BOTH a normal everyday AI AND UIT Campus Guide
     if (hasGeminiKey) {
       isWaiting = true;
       sendBtn.disabled = true;
-if (!robotIsAngry) setRobotState("thinking");
+      if (!robotIsAngry) setRobotState("thinking");
       const waitId = addMsg(
         `<span class="thinking-spark">✨</span>` +
         `<span class="thinking-label">${isHinglish ? "Soch raha hoon" : "Thinking"}</span>` +
@@ -6728,73 +6778,49 @@ if (!robotIsAngry) setRobotState("thinking");
       );
 
       const directorySummary = CAMPUS_DIRECTORY
-        .map(d => {
-          const tag = d.role || d.cat || "";
-          const kw = d.aliases ? ` | keywords: ${d.aliases}` : "";
-          return `${d.name}${tag ? " (" + tag + ")" : ""}${kw}`;
-        })
+        .map(d => `${d.name}${d.role || d.cat ? " (" + (d.role || d.cat) + ")" : ""}${d.aliases ? " [" + d.aliases + "]" : ""}`)
         .join("; ");
 
       const systemGuide =
-        "You are a warm, friendly, talkative, and witty UIT Prayagraj Campus Map AI assistant. " +
-        "LANGUAGE RULE: If the user writes in English, reply naturally in English. If the user writes in Hinglish/Hindi (including casual spellings like 'kese ho', 'kya hal', 'ye kya karta hai'), reply in natural conversational Hinglish. " +
-        "TONE & LENGTH: Speak like a real helpful AI buddy—give clear, complete, engaging answers (step-by-step when explaining how something works, and friendly banter during casual chat). Do NOT artificially cut your reply short. " +
-        "PRIVACY & SAFETY RULE (STRICT): NEVER mention or explain internal/admin/dev/owner-only tools, management panels, maintenance controls, user banning/blacklisting, staff-only features, API keys, backend/databases (Firebase/Workers/EmailJS), or private personal data. If asked about those, politely say you only help with public campus navigation and map features. " +
-        "UNCLEAR QUESTIONS: If the user's message is gibberish, doesn't make sense, or is too unclear to understand, do NOT guess random rooms—simply say 'I didn't quite understand that—try asking something else!' (or in Hinglish: 'Mujhe ye samajh nahi aaya—kuch aur pooch kar dekho!'). " +
-        "PUBLIC APP FEATURES YOU CAN EXPLAIN: " +
-        "1) Search bar & Voice Mic (find rooms, labs, teachers, subjects, or typos; keyboard shortcuts '/' or 'Ctrl+K'). " +
-        "2) Category chip slider (filter Faculty Cabins, Labs, Offices, Halls, Washrooms, Medical, Gates, with floor tabs). " +
-        "3) Directions ('🧭 Directions' button or typing 'B-202 to C-101' in English/Hinglish): pick From & To, swap with '⇅', and view routes; cross-floor routes show a top-right reminder to click Stairs/Elevator. " +
-        "4) '📍 I'm Here' button on any room card: sets that room as your current starting spot instead of Main Gate 1 so future routes start from where you are standing (tap '×' on the green '📍 At:' chip to reset). " +
-        "5) '☆ Save' / '★ Saved' favorites: pins your daily rooms as gold '★' chips at the front of the top slider and search dropdown. " +
-        "6) '🔗 Share' button: opens mobile Share (WhatsApp, etc.) or copies a direct room link; '🚩 Wrong info?' lets signed-in users report incorrect room info. " +
-        "7) Sun/Moon button: switches Day Mode, Night Mode (stars + Batman), and Skyline Rain. " +
-        "8) Settings: team credits, Dark Mode Darkness slider (Levels 1-5), Lite/Battery Saver Mode, and Suggestions/Complaints (when signed in with Gmail OTP; Forgot Password & Display Nickname are in Profile). " +
-        "9) '?' Help Tour button, 3D clickable Nail easter egg in Settings, and Ice Mode winter screen when idle. " +
+        "You are a smart, friendly, general-purpose AI assistant AND the official UIT Prayagraj Campus Map Guide (built by Shreyas Tripathi). " +
+        "DUAL ROLE: " +
+        "1) NORMAL AI CHAT: For ANY everyday/general question (coding, math, science, studies, advice, writing, jokes, casual conversation, follow-ups), answer naturally, accurately, and conversationally just like a normal helpful AI. Do NOT mention campus rooms or map features unless the user is actually asking about campus or the app. " +
+        "2) CAMPUS GUIDE: When the user asks about UIT Prayagraj rooms, labs, teachers, live faculty status, routes, or map features, answer accurately using the campus directory, live faculty status, and features below. Never invent room numbers, fees, or schedules not listed. " +
+        "LANGUAGE: Reply in English if the user writes in English, or natural Hinglish if they write in Hinglish/Hindi. " +
+        "PRIVACY: Never reveal internal admin/dev/owner tools, backend/databases (Firebase/Workers), or private data. " +
+        "APP FEATURES: Search bar & 🎤 mic ('/' or Ctrl+K), category slider with floor tabs, 🧭 Directions ('From → To' or 'B-202 to C-101'), '📍 I'm Here' starting point, ☆ Save favorites, 🔗 Share link, Sun/Moon Day/Night/Rain mode, Settings (Credits, Darkness 1–5, Lite Mode, Feedback), and Ice Mode. " +
         "CAMPUS LOCATIONS: [" + directorySummary + "]. " +
-        (typeof window.getFacultyStatusForAI === "function" ? window.getFacultyStatusForAI() : "") +
-        "Only mention a location if the user is actually looking for a place/route, and use its exact name.";
+        (typeof window.getFacultyStatusForAI === "function" ? window.getFacultyStatusForAI() : "");
 
-
-      aiChatHistory.push({ role: "user", parts: [{ text: question }] });
-      // Keep last 10 turns and ensure history starts with "user"
-      while (aiChatHistory.length > 10) aiChatHistory.shift();
-      while (aiChatHistory.length > 0 && aiChatHistory[0].role !== "user") aiChatHistory.shift();
+      const contents = (typeof window.chatContext === "function" && window.chatContext().length)
+        ? window.chatContext()
+        : [{ role: "user", parts: [{ text: question }] }];
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
 
       try {
-        const res = await fetch(AI_PROXY_URL, {
-          method: "POST",
-          signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemGuide + " This app was made by Shreyas Tripathi. Use the chat so far to answer follow-up questions." }] },
-            contents: window.chatContext(),
-            generationConfig: {
-              maxOutputTokens: 1200,
-              temperature: 0.85
-            }
-          })
-        });
+        const { res, data } = await callGeminiProxy({
+          systemInstruction: { parts: [{ text: systemGuide }] },
+          contents,
+          generationConfig: {
+            maxOutputTokens: 1200,
+            temperature: 0.85,
+            thinkingConfig: { thinkingLevel: "LOW" }
+          }
+        }, controller.signal);
 
         clearTimeout(timeoutId);
-        const data = await res.json();
         const parts = data?.candidates?.[0]?.content?.parts || [];
         const reply = parts.filter(p => !p.thought && p.text).map(p => p.text).join("").trim() || null;
 
         if (res.ok && reply) {
-if (!robotIsAngry) {
+          if (!robotIsAngry) {
             const isGreet = /\b(hi|hello|hey|namaste|bye|goodbye)\b/i.test(question);
             setRobotState(isGreet ? "wave" : "nod", isGreet ? 2400 : 1500);
           }
-          aiChatHistory.push({ role: "model", parts: [{ text: reply }] });
-          let finalHtml = formatAiText(reply);
 
-          // Add a "Show on Map" button if Gemini mentioned a real location
+          let finalHtml = formatAiText(reply);
           const mentioned = CAMPUS_DIRECTORY
             .filter(item => item.name.length >= 3 && reply.toLowerCase().includes(item.name.toLowerCase()))
             .sort((a, b) => b.name.length - a.name.length)[0];
@@ -6813,37 +6839,38 @@ if (!robotIsAngry) {
           return;
         }
 
-        // Remove failed user turn and log exact API error for debugging
-        aiChatHistory.pop();
         console.warn("Gemini API error:", res.status, data);
       } catch (err) {
         clearTimeout(timeoutId);
-        aiChatHistory.pop();
         console.warn("Gemini request failed:", err);
       } finally {
         isWaiting = false;
         sendBtn.disabled = false;
         const el = document.getElementById(waitId);
-        if (el && el.classList.contains("msg-thinking")) {
-          el.remove();
-        }
-const stageEl = document.getElementById("ai-robot-stage");
+        if (el && el.classList.contains("msg-thinking")) el.remove();
+        const stageEl = document.getElementById("ai-robot-stage");
         if (stageEl && stageEl.classList.contains("robo-state-thinking") && !robotIsAngry) {
           setRobotState("idle");
         }
-       }
       }
-    
+    }
 
-    // 4. Offline / fallback handlers (if no key or Gemini request failed)
+    // 4. Pre-loaded Offline / Fallback Responder (runs automatically if Gemini fails)
     const appReply = findAppHelpReply(question, isHinglish);
     if (appReply) {
       addMsg(appReply, "msg-ai");
       return;
     }
 
-    if (localMatches.length === 1) {
-      const m = localMatches[0];
+    const preloaded = getPreloadedFallback(question, isHinglish);
+    if (preloaded) {
+      addMsg(preloaded, "msg-ai");
+      return;
+    }
+
+    const fallbackMatches = localMatches.length ? localMatches : findLocalMatches(question);
+    if (fallbackMatches.length === 1) {
+      const m = fallbackMatches[0];
       focusLocationOnMap(m.name);
       const bioHtml = m.bio
         ? `<div class="faculty-card"><div class="faculty-card-role">${m.role || m.cat}</div><div class="faculty-card-bio">${m.bio}</div></div>`
@@ -6854,8 +6881,8 @@ const stageEl = document.getElementById("ai-robot-stage");
         "msg-ai"
       );
       return;
-    } else if (localMatches.length > 1) {
-      const listHtml = localMatches.map(m =>
+    } else if (fallbackMatches.length > 1) {
+      const listHtml = fallbackMatches.map(m =>
         `<div style="margin-top:8px; padding-top:6px; border-top:1px solid #475569;">` +
         `• <b>${m.name}</b> <br><small style="color:#38bdf8;">${m.role || m.cat}</small>` +
         (m.bio ? `<br><small style="color:#cbd5e1;">${m.bio}</small>` : ``) +
@@ -6863,22 +6890,26 @@ const stageEl = document.getElementById("ai-robot-stage");
       ).join("");
       addMsg(
         isHinglish
-          ? `Isse jude <b>${localMatches.length} options</b> mile hain. Aapko kahan jana hai?${listHtml}`
-          : `I found <b>${localMatches.length} matching options</b>. Which one would you like?${listHtml}`,
+          ? `Isse jude <b>${fallbackMatches.length} options</b> mile hain. Aapko kahan jana hai?${listHtml}`
+          : `I found <b>${fallbackMatches.length} matching options</b>. Which one would you like?${listHtml}`,
         "msg-ai"
       );
       return;
     }
 
     addMsg(
-      isHinglish
-        ? `Mujhe ye samajh nahi aaya 😅 Try asking something else—jaise kisi room ka naam, <b>"Directions kaise use kare?"</b>, ya <b>"I'm Here kya karta hai?"</b>`
-        : `I didn't quite understand that 😅 Try asking something else—like a room name, <b>"How do I use Directions?"</b>, or <b>"What does I'm Here do?"</b>`,
+      (isHinglish
+        ? `Abhi live AI server respond nahi kar raha hai 🌐 Lekin main offline mode mein bhi madad kar sakta hoon! Ye try karo:`
+        : `Live AI isn't reachable right now 🌐 But I can still help in offline mode! Try one of these:`) +
+      `<div class="suggestion-pills">` +
+      `<button class="pill-btn" onclick="quickAsk('B-202 to C-101')">🧭 B-202 → C-101</button>` +
+      `<button class="pill-btn" onclick="quickAsk('${isHinglish ? "List all labs" : "List all labs"}')">🧪 All Labs</button>` +
+      `<button class="pill-btn" onclick="quickAsk('${isHinglish ? "Joke sunao" : "Tell me a joke"}')">😄 Joke</button>` +
+      `<button class="pill-btn" onclick="quickAsk('25 * 14')">🧮 Math</button>` +
+      `</div>`,
       "msg-ai"
     );
   }
-
-  let recognition = null;
   let isListening = false;
 
   function startVoiceSearch() {
