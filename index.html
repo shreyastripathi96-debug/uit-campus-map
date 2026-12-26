@@ -6781,8 +6781,21 @@ cancelPendingStep2Route();
         .map(d => `${d.name}${d.role || d.cat ? " (" + (d.role || d.cat) + ")" : ""}${d.aliases ? " [" + d.aliases + "]" : ""}`)
         .join("; ");
 
+      const teamSummary = (typeof developers !== "undefined" && Array.isArray(developers))
+        ? developers.map(d => {
+            const desc = (typeof DEV_DESCS_CACHE !== "undefined" && DEV_DESCS_CACHE[d.id])
+              || localStorage.getItem("dev_desc_" + d.id)
+              || d.defaultDesc;
+            const hasPic = (typeof getDevPhotoSrc === "function" && getDevPhotoSrc(d.id))
+              ? "photo available — shown automatically in chat"
+              : "no photo uploaded yet";
+            return `${d.name} - ${desc} (${hasPic})`;
+          }).join("; ")
+        : "Shreyas Tripathi, Shreyansh Jaiswal, Shivendra Singh, Siddharth Yadav, Sagar Kumar Bhartiya";
+
       const systemGuide =
-        "You are a smart, friendly, general-purpose AI assistant AND the official UIT Prayagraj Campus Map Guide (built by Shreyas Tripathi). " +
+        "You are a smart, friendly, general-purpose AI assistant AND the official UIT Prayagraj Campus Map Guide. " +
+        "TEAM & CREATORS (when asked who built/owns this app or about any developer/team member, share these exact people and their roles, and ALWAYS write their full names so their photo cards appear automatically): [" + teamSummary + "]. " +
         "DUAL ROLE: " +
         "1) NORMAL AI CHAT: For ANY everyday/general question (coding, math, science, studies, advice, writing, jokes, casual conversation, follow-ups), answer naturally, accurately, and conversationally just like a normal helpful AI. Do NOT mention campus rooms or map features unless the user is actually asking about campus or the app. " +
         "2) CAMPUS GUIDE: When the user asks about UIT Prayagraj rooms, labs, teachers, live faculty status, routes, or map features, answer accurately using the campus directory, live faculty status, and features below. Never invent room numbers, fees, or schedules not listed. " +
@@ -6821,6 +6834,31 @@ cancelPendingStep2Route();
           }
 
           let finalHtml = formatAiText(reply);
+          const isTeamContext = /\b(team|members?|developers?|co-?developers?|founders?|owners?|creators?|made|built|photo|pic|image|picture)\b/i.test(question + " " + reply);
+          const mentionedDevs = (typeof developers !== "undefined" && Array.isArray(developers))
+            ? developers.filter(d => {
+                const cleanFull = d.name.replace(/^\d+\.\s*/, "").toLowerCase();
+                const first = cleanFull.split(/\s+/)[0];
+                const lowerReply = reply.toLowerCase();
+                return lowerReply.includes(cleanFull) || (isTeamContext && new RegExp("\\b" + first + "\\b", "i").test(lowerReply));
+              })
+            : [];
+
+          const devsWithPhoto = typeof getDevPhotoSrc === "function"
+            ? mentionedDevs.filter(d => getDevPhotoSrc(d.id))
+            : [];
+          if (devsWithPhoto.length > 0) {
+            finalHtml += `<div class="ai-dev-photos-row">` +
+              devsWithPhoto.map(d => {
+                const cleanName = d.name.replace(/^\d+\.\s*/, "");
+                const src = getDevPhotoSrc(d.id);
+                return `<button type="button" class="ai-dev-photo-card" data-dev-id="${d.id}" onclick="openDevPhotoZoom('${d.id}')" title="Click to enlarge ${escapeHtml(cleanName)}">` +
+                  `<img src="${escapeHtml(src)}" alt="${escapeHtml(cleanName)}" />` +
+                  `<span>${escapeHtml(cleanName.split(" ")[0])}</span>` +
+                  `</button>`;
+              }).join("") +
+              `</div>`;
+          }
           const mentioned = CAMPUS_DIRECTORY
             .filter(item => item.name.length >= 3 && reply.toLowerCase().includes(item.name.toLowerCase()))
             .sort((a, b) => b.name.length - a.name.length)[0];
@@ -6910,6 +6948,7 @@ cancelPendingStep2Route();
       "msg-ai"
     );
   }
+  let recognition = null;
   let isListening = false;
 
   function startVoiceSearch() {
@@ -7017,6 +7056,7 @@ cancelPendingStep2Route();
   let CAMPUS_DIRECTORY = [];
   let CLOUD_USERS = [];
   let DEV_DESCS_CACHE = {};
+  let DEV_PHOTOS_CACHE = {};
   let lastAnimatedUser = "";
 
   function loadDirectory() {
@@ -7067,11 +7107,18 @@ db.collection("campus_data").doc("groups").onSnapshot((doc) => {
       }, (err) => console.warn("Groups snapshot error:", err));
 
       db.collection("campus_meta").doc("dev_descriptions").onSnapshot((doc) => {
-        if (doc.exists && doc.data() && doc.data().descs) {
-          DEV_DESCS_CACHE = doc.data().descs;
+        if (!doc.exists || !doc.data()) return;
+        const data = doc.data();
+        if (data.descs) {
+          DEV_DESCS_CACHE = data.descs;
           localStorage.setItem("uit_dev_descs", JSON.stringify(DEV_DESCS_CACHE));
-          renderDevelopers();
         }
+        if (data.photos) {
+          DEV_PHOTOS_CACHE = data.photos;
+          localStorage.setItem("uit_dev_photos", JSON.stringify(DEV_PHOTOS_CACHE));
+          if (typeof window.refreshLiveDevPhotos === "function") window.refreshLiveDevPhotos();
+        }
+        renderDevelopers();
       }, (err) => console.warn("Dev descriptions sync error:", err));
     }
   }
@@ -8092,9 +8139,119 @@ const iceRow = document.getElementById("feature-ice-mode-row");
   try {
     const cachedDescs = localStorage.getItem("uit_dev_descs");
     if (cachedDescs) DEV_DESCS_CACHE = JSON.parse(cachedDescs);
+    const cachedPhotos = localStorage.getItem("uit_dev_photos");
+    if (cachedPhotos) DEV_PHOTOS_CACHE = JSON.parse(cachedPhotos);
   } catch (e) {}
 
   let openDevId = null;
+  let currentZoomDevId = null;
+  const devBlobUrlCache = {};
+
+  function getDevPhotoSrc(devId) {
+    const raw = DEV_PHOTOS_CACHE[devId] || localStorage.getItem("dev_photo_" + devId) || "";
+    if (!raw) return "";
+    if (!raw.startsWith("data:")) return raw;
+    if (devBlobUrlCache[devId] && devBlobUrlCache[devId].raw === raw) {
+      return devBlobUrlCache[devId].blobUrl;
+    }
+    try {
+      if (devBlobUrlCache[devId]?.blobUrl) URL.revokeObjectURL(devBlobUrlCache[devId].blobUrl);
+      const [head, b64] = raw.split(",");
+      const mime = (head.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      devBlobUrlCache[devId] = { raw, blobUrl };
+      return blobUrl;
+    } catch (e) {
+      return raw;
+    }
+  }
+
+  function compressDevPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const maxSide = 320;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function saveDevPhotoToCloud(devId, photoValue) {
+    if (photoValue) {
+      DEV_PHOTOS_CACHE[devId] = photoValue;
+      localStorage.setItem("dev_photo_" + devId, photoValue);
+    } else {
+      DEV_PHOTOS_CACHE[devId] = "";
+      localStorage.removeItem("dev_photo_" + devId);
+    }
+    localStorage.setItem("uit_dev_photos", JSON.stringify(DEV_PHOTOS_CACHE));
+    if (typeof window.refreshLiveDevPhotos === "function") window.refreshLiveDevPhotos();
+    renderDevelopers();
+
+    if (db) {
+      db.collection("campus_meta").doc("dev_descriptions").set({
+        photos: DEV_PHOTOS_CACHE,
+        updatedAt: Date.now()
+      }, { merge: true }).catch(err => console.warn("Dev photo cloud save failed:", err));
+    }
+  }
+
+  function openDevPhotoZoom(devId) {
+    const dev = developers.find(d => d.id === devId);
+    const src = getDevPhotoSrc(devId);
+    const modal = document.getElementById("dev-photo-modal");
+    const img = document.getElementById("dev-photo-zoom-img");
+    const nameEl = document.getElementById("dev-photo-zoom-name");
+    if (!dev || !src || !modal || !img) return;
+    currentZoomDevId = devId;
+    img.src = src;
+    if (nameEl) nameEl.textContent = dev.name.replace(/^\d+\.\s*/, "");
+    modal.style.display = "flex";
+  }
+
+  function closeDevPhotoZoom() {
+    const modal = document.getElementById("dev-photo-modal");
+    if (modal) modal.style.display = "none";
+    currentZoomDevId = null;
+  }
+
+  window.refreshLiveDevPhotos = function () {
+    document.querySelectorAll(".ai-dev-photo-card[data-dev-id]").forEach(card => {
+      const id = card.getAttribute("data-dev-id");
+      const src = getDevPhotoSrc(id);
+      const img = card.querySelector("img");
+      if (src && img) {
+        img.src = src;
+        card.style.display = "inline-flex";
+      } else {
+        card.style.display = "none";
+      }
+    });
+    const zoomModal = document.getElementById("dev-photo-modal");
+    if (zoomModal && zoomModal.style.display === "flex" && currentZoomDevId) {
+      const src = getDevPhotoSrc(currentZoomDevId);
+      const zImg = document.getElementById("dev-photo-zoom-img");
+      if (src && zImg) zImg.src = src;
+      else closeDevPhotoZoom();
+    }
+  };
 
   function renderDevelopers() {
     const listContainer = document.getElementById("developers-list");
@@ -8105,6 +8262,7 @@ const iceRow = document.getElementById("feature-ice-mode-row");
 
     developers.forEach((dev) => {
       const savedText = DEV_DESCS_CACHE[dev.id] || localStorage.getItem("dev_desc_" + dev.id) || dev.defaultDesc;
+      const photoSrc = getDevPhotoSrc(dev.id);
       const isOpen = openDevId === dev.id;
 
       const item = document.createElement("div");
@@ -8122,12 +8280,124 @@ const iceRow = document.getElementById("feature-ice-mode-row");
       const box = document.createElement("div");
       box.className = "dev-desc-box" + (isOpen ? " open" : "");
 
+      const infoRow = document.createElement("div");
+      infoRow.className = "dev-info-row";
+
       const textP = document.createElement("p");
       textP.style.margin = "0";
+      textP.style.flex = "1";
       textP.textContent = savedText;
-      box.appendChild(textP);
+      infoRow.appendChild(textP);
+
+      if (photoSrc) {
+        const thumb = document.createElement("img");
+        thumb.className = "dev-thumb-photo";
+        thumb.src = photoSrc;
+        thumb.alt = dev.name;
+        thumb.title = "Click to enlarge photo";
+        thumb.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openDevPhotoZoom(dev.id);
+        });
+        infoRow.appendChild(thumb);
+      }
+
+      box.appendChild(infoRow);
 
       if (isOwner) {
+        const photoControls = document.createElement("div");
+        photoControls.className = "dev-photo-actions";
+        photoControls.style.cssText = "display:flex; flex-direction:column; gap:6px; margin-top:8px;";
+
+        const urlRow = document.createElement("div");
+        urlRow.style.cssText = "display:flex; gap:6px; align-items:center;";
+
+        const urlInput = document.createElement("input");
+        urlInput.type = "text";
+        urlInput.placeholder = "Paste image (Ctrl+V) or image URL (https://...)";
+        urlInput.value = (DEV_PHOTOS_CACHE[dev.id] || "").startsWith("http") ? DEV_PHOTOS_CACHE[dev.id] : "";
+        urlInput.style.cssText = "flex:1; min-width:0; padding:6px 8px; border-radius:6px; border:1px solid #38bdf8; background:#0f172a; color:#fff; font-size:12px;";
+
+        // Lets you directly paste a copied image/screenshot (Ctrl+V / Paste)
+        urlInput.addEventListener("paste", async (e) => {
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (const it of items) {
+            if (it.type && it.type.startsWith("image/")) {
+              e.preventDefault();
+              const file = it.getAsFile();
+              if (!file) return;
+              try {
+                const compressed = await compressDevPhoto(file);
+                saveDevPhotoToCloud(dev.id, compressed);
+                if (typeof showAppToast === "function") showAppToast("✅ Pasted photo saved & synced!", "success");
+              } catch (err) {
+                alert(err.message || "Could not process pasted photo.");
+              }
+              return;
+            }
+          }
+        });
+
+        const saveUrlBtn = document.createElement("button");
+        saveUrlBtn.type = "button";
+        saveUrlBtn.className = "dev-save-btn";
+        saveUrlBtn.textContent = "Set Photo";
+        saveUrlBtn.addEventListener("click", () => {
+          const clean = urlInput.value.trim();
+          if (!clean) return saveDevPhotoToCloud(dev.id, "");
+          if (!/^https?:\/\//i.test(clean)) return alert("Enter a valid https:// image URL.");
+          saveDevPhotoToCloud(dev.id, clean);
+          if (typeof showAppToast === "function") showAppToast("✅ Photo URL saved & synced!", "success");
+        });
+
+        urlRow.appendChild(urlInput);
+        urlRow.appendChild(saveUrlBtn);
+
+        const btnRow = document.createElement("div");
+        btnRow.style.cssText = "display:flex; gap:6px; flex-wrap:wrap;";
+
+        const fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = "image/*";
+        fileInput.style.display = "none";
+        fileInput.addEventListener("change", async () => {
+          const f = fileInput.files && fileInput.files[0];
+          if (!f) return;
+          try {
+            const compressed = await compressDevPhoto(f);
+            saveDevPhotoToCloud(dev.id, compressed);
+            if (typeof showAppToast === "function") showAppToast("✅ Photo updated & synced!", "success");
+          } catch (err) {
+            alert(err.message || "Could not process photo.");
+          }
+          fileInput.value = "";
+        });
+
+        const uploadBtn = document.createElement("button");
+        uploadBtn.type = "button";
+        uploadBtn.className = "small-btn";
+        uploadBtn.textContent = photoSrc ? "📷 Change Photo (File)" : "📷 Upload Photo (File)";
+        uploadBtn.addEventListener("click", () => fileInput.click());
+
+        btnRow.appendChild(fileInput);
+        btnRow.appendChild(uploadBtn);
+
+        if (photoSrc) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "danger-btn";
+          rmBtn.textContent = "🗑️ Remove Photo";
+          rmBtn.addEventListener("click", () => {
+            if (confirm("Remove this photo?")) saveDevPhotoToCloud(dev.id, "");
+          });
+          btnRow.appendChild(rmBtn);
+        }
+
+        photoControls.appendChild(urlRow);
+        photoControls.appendChild(btnRow);
+        box.appendChild(photoControls);
+
         const textarea = document.createElement("textarea");
         textarea.className = "dev-edit-area";
         textarea.rows = 3;
@@ -15152,6 +15422,125 @@ document.getElementById("mtab-users")?.addEventListener("click", () => renderMan
   }
 })();
 </script>
+<style>
+  .dev-info-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .dev-thumb-photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1.5px solid #38bdf8;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+  }
+  .dev-thumb-photo:hover { transform: scale(1.06); }
+  .dev-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .ai-dev-photos-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .ai-dev-photo-card {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid #38bdf8;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ai-dev-photo-card img {
+    width: 56px;
+    height: 56px;
+    border-radius: 7px;
+    object-fit: cover;
+    display: block;
+  }
+  #dev-photo-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(0, 0, 0, 0.58);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .dev-photo-square-box {
+    position: relative;
+    width: min(82vw, 310px);
+    height: min(82vw, 310px);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    animation: smoothOpen05 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #dev-photo-zoom-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  #dev-photo-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #090d16;
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+    z-index: 3;
+  }
+  #dev-photo-close:hover { background: #dc2626; border-color: #ffffff; }
+  #dev-photo-zoom-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 12px;
+    background: linear-gradient(transparent, rgba(2, 6, 23, 0.9));
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+</style>
+
+<div id="dev-photo-modal" onclick="if(event.target===this) closeDevPhotoZoom()">
+  <div class="dev-photo-square-box">
+    <button id="dev-photo-close" type="button" onclick="closeDevPhotoZoom()" aria-label="Close photo">✕</button>
+    <img id="dev-photo-zoom-img" src="" alt="Developer photo" />
+    <div id="dev-photo-zoom-name"></div>
+  </div>
+</div>
 </body>
 </html>
 
